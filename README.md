@@ -16,6 +16,7 @@
 | 코드를 고치고 싶다 | [코드 구조](DEVELOPMENT.md#8-코드-구조) · [실행과 시험](DEVELOPMENT.md#11-실행과-시험) · [자주 하는 수정](DEVELOPMENT.md#12-자주-하는-수정) · [결정과 이유](DEVELOPMENT.md#14-결정과-이유) |
 | AI로 곡을 만들고 싶다 | [MCP 가이드](MCP_GUIDE.md) |
 | 상업적으로 쓰고 싶다 | [이용 방법](#상업적으로-쓰려면) · [출처와 조건](CREDITS.txt) |
+| 제작자에게 문의하고 싶다 | [game studio nullbyte](https://nullbytestudio.com/) |
 
 ## 할 수 있는 것
 
@@ -157,6 +158,10 @@ codex mcp add gugak-play -- node 내려받은폴더/server/mcp.mjs
 ## 기여
 
 틀린 가락이나 시김새는 근거(교본, 음반, 연주 경험)와 함께 이슈로 알려 주세요. 코드를 고쳤다면 `npm test`가 통과하는지 확인하고 풀 리퀘스트를 보내 주세요. 음원이나 악보 그림을 더할 때는 이용 조건을 함께 적어 주세요. 국악사전의 악보 그림처럼 변경이나 상업 이용이 막힌 자료는 넣지 않습니다.
+
+## 제작자와 문의
+
+[game studio nullbyte](https://nullbytestudio.com/)에서 만들었습니다. 문의도 이 사이트에서 받습니다.
 
 ## 라이선스와 출처
 
