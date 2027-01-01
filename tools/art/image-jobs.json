@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "ilwol",
+      "mode": "generate",
+      "size": "ultra wide landscape, about 21:9",
+      "quality": "high detail, final quality",
+      "prompt": "A Joseon dynasty royal court folding screen painting of Irworobongdo (Sun, Moon and the Five Peaks), photographed perfectly flat and straight-on so only the painted surface fills the whole frame edge to edge. Mineral pigments on silk, museum quality, aged gently, restrained and deep: five rounded mountain peaks in malachite green and azurite blue with fine ink contour strokes, the tallest in the exact centre; a solid cinnabar red sun in the sky on the RIGHT; a plain white moon in the sky on the LEFT, both the same size and height; two white waterfalls falling between the peaks, symmetrical; two red-trunked pine trees on rocks at the far left and far right edges; stylised scallop-pattern waves with small white foam crests along the bottom. Deep teal-blue sky, calm and mostly empty. Strictly symmetrical composition. No people, no animals, no text, no seal, no frame, no screen hinges, no border."
+    },
+    {
+      "id": "eaves",
+      "mode": "generate",
+      "size": "ultra wide landscape, about 3:1",
+      "quality": "high detail, final quality",
+      "prompt": "Straight-on orthographic elevation of the painted eaves of a Joseon royal palace hall decorated with Korean dancheong, filling the whole frame edge to edge, evenly repeating from left to right. From top to bottom: one row of square flying-rafter ends, each painted with a small geometric flower; one row of round rafter ends, each painted with a lotus rosette seen from the front; then one long horizontal beam painted with moro dancheong: noerok (muted malachite blue-green) ground with crisp lotus half-medallions and layered colour bands (hwi) in cinnabar red, orange, azurite blue, white outlines and black outlines, repeating at regular intervals. Real hand-painted mineral pigment on wood, slight grain, fine craftsmanship, soft even daylight, the underside gently shaded at the very top. Strictly horizontal, no perspective, no sky, no roof tiles, no pillars, no text."
+    },
+    {
+      "id": "plaque",
+      "mode": "generate",
+      "size": "landscape, about 5:2",
+      "quality": "high detail, final quality",
+      "background": "transparent",
+      "prompt": "A Korean palace wooden name board (hyeonpan) seen perfectly straight-on, isolated on a fully transparent background. Dark black-lacquered board with five large Hangul syllables carved and gilded in matte gold, strong dignified Korean brush calligraphy, written left to right in a single line, spelled exactly: 국 악 연 주 대 . The text reads 국악연주대 and nothing else. Around the board a sloped wooden frame painted with dancheong: muted malachite green and cinnabar red with small white-outlined flowers, with modest carved finials at the four corners. Evenly lit, crisp edges, no cast shadow, no nails, no other text."
+    },
+    {
+      "id": "najeon",
+      "mode": "generate",
+      "size": "landscape, 3:2",
+      "quality": "high detail, final quality",
+      "prompt": "A rectangular panel of Korean najeonchilgi, mother-of-pearl inlay on black lacquer, seen perfectly flat and straight-on, filling the whole frame edge to edge. A symmetrical ornamental border runs along all four sides, about one ninth of the image height thick: an outer thin line of abalone shell, a fine key-fret meander, and a scrolling peony vine (moran dangcho) in thin-cut iridescent abalone shell with soft green, pink, blue and silver sheen; a chrysanthemum rosette exactly in each corner. The entire centre of the panel is empty, smooth, plain deep black lacquer with only a very faint soft sheen. Even lighting, no glare hotspots, no perspective, no text."
+    },
+    {
+      "id": "soundboard",
+      "mode": "generate",
+      "size": "ultra wide landscape, about 3:1",
+      "quality": "high detail, final quality",
+      "prompt": "Close macro photograph, straight down, of the top soundboard of a Korean gayageum: one continuous board of aged paulownia wood with its surface lightly scorched and rubbed in the traditional way, fine straight grain running strictly horizontally from the left edge to the right edge with two or three quiet cathedral-grain figures, warm honey-brown to chestnut, satin matte finish. The wood fills the entire frame edge to edge. Soft even light, slightly darker towards the top and bottom edges as the board curves away. No strings, no bridges, no holes, no seams, no objects, no text."
+    },
+    {
+      "id": "bamboo",
+      "mode": "generate",
+      "size": "ultra wide landscape, about 3:1",
+      "quality": "high detail, final quality",
+      "background": "transparent",
+      "prompt": "A single thick length of old ssanggoljuk bamboo, the body of a Korean daegeum flute, lying exactly horizontal and running off both the left and right edges of the frame, photographed straight-on, isolated on a fully transparent background. Aged amber-tan skin with natural mottling and one shallow groove along its length, four bamboo nodes spaced unevenly, and narrow bindings of thin dark waxed thread in a few places. Smooth cylinder shading with a soft highlight along the upper third and a darker lower edge. No finger holes, no mouth hole, no cast shadow, no text."
+    },
+    {
+      "id": "janggu",
+      "mode": "generate",
+      "size": "landscape, 3:2",
+      "quality": "high detail, final quality",
+      "background": "transparent",
+      "prompt": "A Korean janggu hourglass drum lying horizontally, seen from the player's audience side, exactly side-on and level, isolated on a fully transparent background, large and filling the frame. Hourglass body of paulownia wood in deep cinnabar red lacquer with a narrow waist, two wide round leather heads on iron hoops at the far left and far right turned very slightly so the cream-coloured cowhide of both heads is visible as tall narrow ellipses, the left head a little thicker leather; white cotton tension cords in a V pattern between the two hoops with small tapered leather tightening sleeves (chukso) in blue, red and yellow. Real photograph look, crisp detail, soft even studio light, no stand, no sticks, no cast shadow, no text."
+    },
+    {
+      "id": "sheet_perc",
+      "mode": "generate",
+      "size": "square 1:1",
+      "quality": "high detail, final quality",
+      "background": "transparent",
+      "prompt": "A 2x2 sprite sheet of Korean traditional percussion instruments, evenly spaced on a fully transparent background, each item centered in its own equal square cell with clear empty margin around it, photographed straight-on, real photograph look, soft even studio light, no cast shadows, no text, no labels. Top left: a kkwaenggwari, a small hand-hammered golden brass gong seen exactly from the front, perfect circle with a narrow rim and a short red cord loop at the top. Top right: a jing, a large deep hand-hammered bronze gong seen exactly from the front, perfect circle, darker bronze with concentric hammer marks, thick white cotton cord at the top. Bottom left: a jwago, a Korean court seated drum hung in a low square wooden frame painted in dancheong red, green and blue, the round cream leather drumhead facing the viewer with a red, blue and yellow sam-taegeuk (three-comma swirl) painted in the centre. Bottom right: a janggu playing stick pair, one thin flat bamboo stick (yeolchae) and one stick with a round wooden ball end (gungchae), crossed."
+    },
+    {
+      "id": "sheet_props",
+      "mode": "generate",
+      "size": "square 1:1",
+      "quality": "high detail, final quality",
+      "background": "transparent",
+      "prompt": "A 2x2 sprite sheet of Korean traditional craft objects, evenly spaced on a fully transparent background, each item centered in its own equal square cell with clear empty margin around it, seen perfectly straight-on, real photograph look, soft even studio light, no cast shadows, no text, no labels. Top left: an anjok, the small movable bridge of a gayageum, carved from pear wood in the shape of an upside-down letter Y like a wild goose foot, slim neck at the top with a tiny notch, two splayed feet at the bottom, symmetrical. Top right: a Korean maedeup norigae tassel hanging straight down: a small jade ring, a flat symmetrical cinnabar red chrysanthemum knot, and one long red silk tassel. Bottom left: a tall narrow vertical hanging wooden name tag, blank smooth dark walnut wood face with softly rounded corners, thin brass edging, a short red cord loop at the top. Bottom right: a round black lacquer button with a mother-of-pearl chrysanthemum rosette ring inlaid around its rim and a plain empty black centre."
+    },
+    {
+      "id": "sheet_tex",
+      "mode": "generate",
+      "size": "square 1:1",
+      "quality": "high detail, final quality",
+      "prompt": "A 2x2 sprite sheet: a precise grid of 4 equal square cells, each cell one seamless tileable material texture for a Korean traditional interior. Cells are separated by thin straight pure black gutter lines of equal width; no other borders, no labels, no text, no numbers. Orthographic straight-on view, flat even lighting, no cast shadows, albedo only, realistic. Row 1, left to right: warm white hanji mulberry paper with sparse fine long fibres, very subtle; dark polished wooden palace floor of wide horizontal planks (daecheong maru), deep brown, quiet grain. Row 2, left to right: deep indigo navy Korean silk damask with a tone-on-tone woven cloud pattern (unmun), low contrast; muted malachite blue-green painted wood (noerok dancheong ground), matte mineral pigment with faint brush marks and faint wood grain."
+    }
+  ]
+}

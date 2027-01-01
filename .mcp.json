@@ -1,0 +1,1 @@
+{ "mcpServers": { "gugak-play": { "command": "node", "args": ["server/mcp.mjs"] } } }

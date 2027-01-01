@@ -1,0 +1,17 @@
+음원: 국립국악원 국악기 디지털 음원(단음)
+https://www.gugak.go.kr/digitaleum/front/monotone/list.do
+공공누리 제1유형(출처표시)에 따라 이용하였으며, 음별로 자르고 음량·음높이·음색을 가공하였습니다.
+
+------------------------------------------------------------
+위 세 줄은 이 앱이나 이 앱으로 만든 음악을 공개할 때 함께 적어야 하는 출처 문구입니다.
+국립국악원이 만들거나 후원, 보증한 것처럼 보이게 쓰면 안 됩니다.
+이 조건을 지키면 누구나 무료로, 상업적으로도 쓸 수 있습니다.
+
+부분별 조건
+- public/samples/        국립국악원 음원을 자른 것. 공공누리 제1유형(출처표시). MIT가 아닙니다.
+- 코드, public/songs/, examples/   MIT (LICENSE 파일)
+- public/art/*.webp, og.jpg, docs/*.jpg   이 프로젝트를 위해 AI(ChatGPT 이미지 생성)로 만들어 다듬은 그림과 화면 사진. MIT
+- public/art/pattern/*.svg   tools/patterns.mjs가 그리는 전통 문양. MIT
+- 글꼴(Google Fonts에서 불러옴, 저장소에는 없음): 송명, Gothic A1, Noto Serif KR. SIL Open Font License 1.1
+- 아리랑   전래 민요
+- npm 패키지   @modelcontextprotocol/sdk(MIT), zod(MIT), mpg123-decoder(MIT, 안에 든 mpg123은 LGPL 2.1. WAV를 저장하는 서버에서만 쓴다)

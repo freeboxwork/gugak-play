@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>국악 연주대</title>
+<meta name="description" content="국립국악원 음원으로 가야금, 거문고, 해금, 대금, 장구를 브라우저에서 연주합니다. 농현과 시김새, 장단과 정간보를 갖춘 오픈 소스 국악기.">
+<meta property="og:title" content="국악 연주대">
+<meta property="og:description" content="브라우저에서 연주하는 오픈 소스 국악기. 농현, 시김새, 장단, 정간보.">
+<meta property="og:image" content="art/og.jpg">
+<meta name="theme-color" content="#14211f">
+<link rel="icon" href="art/pattern/samtaegeuk.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600&family=Noto+Serif+KR:wght@600&family=Song+Myung&display=swap">
+<link rel="preload" as="image" href="art/ilwol.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#stage">악기로 바로 가기</a>
+
+<div id="front">
+  <header>
+    <h1><img src="art/plaque.webp" width="1100" height="359" alt="국악연주대"></h1>
+    <nav id="tabs" role="tablist" aria-label="악기 고르기"></nav>
+  </header>
+
+  <main>
+    <section id="stage" aria-label="악기"></section>
+    <div id="gate"><button id="unlock">소리<br>켜기</button></div>
+  </main>
+
+  <div id="floor">
+    <p id="hint" role="status"></p>
+    <p id="ai">AI 연결 안 됨</p>
+    <button id="help" aria-haspopup="dialog">연주법</button>
+  </div>
+
+  <section id="desk" aria-label="연주 도구">
+    <div id="bar">
+      <div id="views" role="tablist" aria-label="도구 고르기">
+        <button role="tab" id="v-hand" aria-controls="p-hand">주법</button>
+        <button role="tab" id="v-tone" aria-controls="p-tone">소리와 음계</button>
+        <button role="tab" id="v-jd" aria-controls="p-jd">장단</button>
+        <button role="tab" id="v-song" aria-controls="p-song">곡</button>
+      </div>
+      <div id="acts">
+        <button id="stop" class="on" hidden>곡 멈춤</button>
+        <button id="jplay">장단 치기</button>
+        <button id="rec">녹음</button>
+      </div>
+    </div>
+
+    <div id="p-hand" role="tabpanel" aria-labelledby="v-hand">
+      <p id="nohand" hidden>타악기는 치는 자리로 타법을 고릅니다. 다른 악기를 고르면 주법과 시김새가 나옵니다.</p>
+      <h2 id="h-tech">주법</h2>
+      <div class="chips" id="tech" role="radiogroup" aria-labelledby="h-tech"></div>
+      <h2 id="h-orn">시김새</h2>
+      <div class="chips" id="orn" role="radiogroup" aria-labelledby="h-orn"></div>
+    </div>
+
+    <div id="p-tone" role="tabpanel" aria-labelledby="v-tone" hidden>
+      <label>음계 <select id="scale"></select></label>
+      <label>본청 <select id="tonic"></select></label>
+      <label>울림 <select id="space"></select></label>
+      <label>세기 <input type="range" id="vel" min="0.2" max="1" step="0.05" value="0.8"></label>
+      <label>농현 <select id="vib"><option value="0">없음</option><option value="0.5">보통</option><option value="1">깊게</option></select></label>
+    </div>
+
+    <div id="p-jd" role="tabpanel" aria-labelledby="v-jd" hidden>
+      <div class="row">
+        <select id="jd" aria-label="장단 고르기"></select>
+        <label>빠르기 <input type="number" id="bpm" min="20" max="400" step="1"></label>
+        <label>크기 <input type="range" id="jvol" min="0" max="1" step="0.05" value="0.6"></label>
+        <button id="jreset" hidden>원래 가락으로</button>
+      </div>
+      <div id="grid" role="group" aria-label="장단 짜기"></div>
+    </div>
+
+    <div id="p-song" role="tabpanel" aria-labelledby="v-song" hidden>
+      <div class="row"><select id="tune" aria-label="들을 곡"></select><button id="song">듣기</button><button id="save" disabled>WAV 저장</button></div>
+      <p>녹음한 연주도 이 목록에 들어옵니다. 악보는 아래 정간보에 펼쳐집니다.</p>
+    </div>
+  </section>
+</div>
+
+<section id="paper" aria-labelledby="h-paper">
+  <div class="wrap">
+    <div class="head">
+      <h2 id="h-paper">정간보</h2>
+      <p>세종 때 만든 우리 악보입니다. 한 칸이 한 박이고, 오른쪽 줄부터 위에서 아래로 읽습니다.</p>
+      <label class="row">보여 줄 가락 <select id="part"></select></label>
+    </div>
+    <div id="jg" tabindex="0" aria-label="정간보 악보"></div>
+    <p class="note" id="jgnote"></p>
+  </div>
+</section>
+
+<section id="mcp" aria-labelledby="h-mcp">
+  <div class="wrap two">
+    <div>
+      <h2 id="h-mcp">AI에게 한 곡 맡기기</h2>
+      <p>함께 들어 있는 MCP 서버를 연결하면 Claude Code, Codex 같은 AI가 이 악기들로 곡을 짓고, 이 화면에서 바로 연주하거나 WAV로 저장합니다.</p>
+      <p id="credit2"></p>
+    </div>
+    <div>
+      <h3>연결</h3>
+      <div class="code"><pre id="c1">claude mcp add --scope user gugak-play -- node 설치한폴더/server/mcp.mjs</pre><button data-copy="c1">복사</button></div>
+      <h3>AI에게 보낼 말</h3>
+      <div class="code"><pre id="c2">gugak-play로 국악 창작곡을 만들어 줘. 먼저 list_instruments로 악기와 주법을 보고,
+굿거리장단에 대금과 가야금이 주고받는 1분짜리 곡을 지어.
+계면조로 하고 긴 음에는 시김새를 넣어. 기존 곡은 베끼지 말고,
+다 되면 play_score로 들려주고 render_audio로 저장해.</pre><button data-copy="c2">복사</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="munyang" aria-labelledby="h-mun">
+  <div class="wrap">
+    <h2 id="h-mun">여기 쓰인 문양</h2>
+    <ul id="mun"></ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <p>음원: <a id="src" target="_blank" rel="noopener">국립국악원 국악기 디지털 음원</a>, 공공누리 제1유형(출처표시). 음별로 자르고 음량, 음높이, 음색을 가공했습니다. 국립국악원이 만들거나 보증한 앱이 아닙니다.</p>
+    <p>누구나 무료로, 상업적으로도 쓸 수 있습니다. 소스를 배포할 때는 MIT 라이선스 파일을, 음원이나 여기서 만든 음악을 쓸 때는 국립국악원 출처를 함께 적어 주세요.</p>
+    <p>코드는 MIT 라이선스입니다. 배경과 악기 그림은 AI로 만들었고, 문양은 직접 그렸습니다.</p>
+  </div>
+</footer>
+
+<dialog id="guide" aria-labelledby="h-guide">
+  <form method="dialog"><h2 id="h-guide">연주법</h2><button>닫기</button></form>
+  <div id="guidebody"></div>
+  <div id="midibox"><h3>MIDI 건반</h3><p>건반을 꽂고 연결하면 누르는 세기가 그대로 전해지고, 휠로 꺾기와 농현을 합니다.</p><button id="midi">MIDI 건반 연결</button></div>
+</dialog>
+<script type="module" src="app.js"></script>
+</body>
+</html>
