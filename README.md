@@ -8,6 +8,15 @@
 
 *Gugak Play is a browser instrument with 13 Korean instruments, 15 jangdan cycles, live jeongganbo notation and an MCP server. Its fusion editor pairs Korean instruments with an 88-key piano and 61 drum and percussion pads. All instruments use recorded samples by default. Piano and drums also have an optional OpenAI Sound sample set. See [CREDITS.txt](CREDITS.txt) for sources and terms.*
 
+## 문서
+
+| 궁금한 것 | 바로 보기 |
+|---|---|
+| 어떻게 만들었나 | **[개발 문서](DEVELOPMENT.md)**: [참고한 자료](DEVELOPMENT.md#3-참고한-자료) · [원본 음원](DEVELOPMENT.md#4-원본-음원) · [음원 가공](DEVELOPMENT.md#5-음원-가공) · [그림과 문양](DEVELOPMENT.md#7-그림과-문양) |
+| 코드를 고치고 싶다 | [코드 구조](DEVELOPMENT.md#8-코드-구조) · [실행과 시험](DEVELOPMENT.md#11-실행과-시험) · [자주 하는 수정](DEVELOPMENT.md#12-자주-하는-수정) · [결정과 이유](DEVELOPMENT.md#14-결정과-이유) |
+| AI로 곡을 만들고 싶다 | [MCP 가이드](MCP_GUIDE.md) |
+| 상업적으로 쓰고 싶다 | [이용 방법](#상업적으로-쓰려면) · [출처와 조건](CREDITS.txt) |
+
 ## 할 수 있는 것
 
 - **국악기 13가지**는 산조가야금, 25현가야금, 거문고, 해금, 산조아쟁, 산조대금, 단소, 소금, 향피리, 장구, 꽹과리, 징, 좌고입니다.
