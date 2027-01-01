@@ -12,7 +12,7 @@ test('장단은 한 장단 길이를 넘지 않고 순서대로다', () => { for
 test('아리랑은 모든 선율악기의 음역에 들어간다', () => { for (const i of mel) { const p = compile(arirang(i), M); assert.ok(p.seconds > 30 && p.seconds < 40, i.id + p.seconds); } });
 test('들어 있는 곡이 모두 연주된다', async () => { for (const f of await readdir(new URL('songs/', PUB))) assert.ok(compile(JSON.parse(await readFile(new URL(`songs/${f}`, PUB), 'utf8')), M).events.length > 20, f); });
 test('잘못된 악보는 이유를 알려 준다', () => {
-  for (const [s, re] of [[{ parts: [] }, /하나 이상/], [{ parts: [{ instrument: '피아노', melody: 'C4' }] }, /모르는 악기/], [{ parts: [{ instrument: 'danso', melody: 'C2' }] }, /음역/], [{ parts: [{ instrument: 'janggu', melody: '쾅' }] }, /없는 타법/], [{ bpm: 0, parts: [{ instrument: 'danso', melody: 'A4' }] }, /bpm/], [{ parts: [{ instrument: 'danso', jangdan: { name: '굿거리' } }] }, /장구/], [{ parts: [{ instrument: 'danso', melody: 'A4:2000' }] }, /너무 깁니다/]]) assert.throws(() => compile(s, M), re);
+  for (const [s, re] of [[{ parts: [] }, /하나 이상/], [{ parts: [{ instrument: '등록되지_않은_악기', melody: 'C4' }] }, /모르는 악기/], [{ parts: [{ instrument: 'danso', melody: 'C2' }] }, /음역/], [{ parts: [{ instrument: 'janggu', melody: '쾅' }] }, /없는 타법/], [{ bpm: 0, parts: [{ instrument: 'danso', melody: 'A4' }] }, /bpm/], [{ parts: [{ instrument: 'danso', jangdan: { name: '굿거리' } }] }, /장구/], [{ parts: [{ instrument: 'danso', melody: 'A4:2000' }] }, /너무 깁니다/]]) assert.throws(() => compile(s, M), re);
 });
 test('쉬는 동안은 조용하고 소리가 찌그러지지 않는다', async () => {
   const w = await renderWav(one('daegeum', { melody: 'A4:1 R:2 A4:1' }), PUB); let hush = 0, pk = 0;
@@ -49,7 +49,8 @@ test('사람 손 흔들림은 작고, 같은 악보는 같은 결과를 낸다',
   const f = h => compile({ bpm: 60, humanize: h, parts: [{ instrument: 'danso', melody: 'A4 '.repeat(40) }] }, M).events; assert.deepEqual(f(1), f(1)); assert.ok(f(1).every((e, i) => Math.abs(e.t - i) <= 0.0111)); assert.notDeepEqual(f(1), f(0));
 });
 test('공간을 고르면 끝난 뒤에도 울림이 남는다', async () => {
-  const rms = async space => { const p = { ...one('danso', { melody: 'A4:1' }), space }, w = await renderWav(p, PUB); let s = 0; for (let k = 0; k < 22050; k++) s += (w.readInt16LE(44 + (k + 55125) * 4) / 32768) ** 2; return Math.sqrt(s / 22050); };
+  // 울림을 끈 WAV에도 측정할 1.25~1.75초 구간이 있도록 마지막에 한 박 쉰다.
+  const rms = async space => { const p = { ...one('danso', { melody: 'A4:1 R:1' }), space }, w = await renderWav(p, PUB); let s = 0; for (let k = 0; k < 22050; k++) s += (w.readInt16LE(44 + (k + 55125) * 4) / 32768) ** 2; return Math.sqrt(s / 22050); };
   assert.equal(await rms('none'), 0); const r = []; for (const k of Object.keys(SPACES).slice(1)) r.push(await rms(k)); assert.ok(r[0] > 0 && r[1] > r[0] && r[2] > r[1], r.join());
 });
 test('한자 율명은 음마다 다르다', () => { const s = [...Array(60)].map((_, i) => yulHanja(39 + i)); assert.equal(new Set(s).size, 60); assert.equal(yulHanja(63), '黃'); assert.ok(Object.values(MODES).every(m => m.steps[0] === 0)); });
@@ -57,6 +58,9 @@ test('빠르기가 도중에 바뀐다', () => {
   const c = clock(60, [{ at: 4, bpm: 120 }, { at: 8, bpm: 60, over: 4 }]); assert.equal(secAt(c, 4), 4); assert.equal(secAt(c, 8), 6); const s = secAt(c, 12) - 6; assert.ok(s > 2.6 && s < 2.9, s); assert.ok(Math.abs(secAt(c, 14) - secAt(c, 12) - 2) < 1e-9);
   for (const b of [0, 3.3, 4, 7, 9.7, 12, 20]) assert.ok(Math.abs(beatAt(c, secAt(c, b)) - b) < 1e-9); const e = compile({ bpm: 60, tempo: [{ at: 2, bpm: 120 }], parts: [{ instrument: 'danso', melody: 'A4 B4 A4 B4' }] }, M).events; assert.deepEqual(e.map(x => x.t), [0, 1, 2, 2.5]); assert.deepEqual(e.map(x => x.d), [1, 1, 0.5, 0.5]);
   assert.throws(() => clock(60, [{ at: 0, bpm: 90, over: 4 }, { at: 2, bpm: 60 }]), /이어집니다/);
+  const adjacent = clock(70, [{ at: .1, bpm: 78, over: .2 }, { at: .3, bpm: 81, over: 2 }]);
+  assert.ok(adjacent.every(([b, s], i) => !i || (b >= adjacent[i - 1][0] && s >= adjacent[i - 1][1])));
+  assert.throws(() => clock(70, [{ at: .1, bpm: 78, over: .2 }, { at: .2999999, bpm: 81 }]), /이어집니다/);
 });
 test('같은 음이 이어져도 똑같이 되풀이되지 않는다', () => {
   const f = (instrument, melody, x = {}) => compile({ bpm: 88, beats_per_line: 3, parts: [{ instrument, melody }], ...x }, M).events;

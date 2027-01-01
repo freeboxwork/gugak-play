@@ -17,11 +17,15 @@ export class Paper {
   /** part = 보여 줄 파트 번호, group = 한 줄(각)의 박 수, jd = 함께 적을 장단 */
   show(piece, { part, group, jd, tonic }) {
     this.cells = []; this.piece = piece; const beat = 60 / piece.bpm, from = e => e.b ?? e.t / beat, span = e => e.db ?? Math.min(e.span ?? e.d ?? beat, 60) / beat, root = this.root; root.replaceChildren();
-    const ev = piece.events.filter(e => e.part === part && e.main), rows = Math.max(1, Math.min(12, Math.round(group))), total = Math.max(1, ...ev.map(e => Math.ceil(from(e) + span(e) - 0.02))), lines = Math.max(1, Math.ceil(total / rows));
+    const end = piece.clock ? beatAt(piece.clock, piece.seconds) : piece.seconds / beat;
+    const ev = piece.events.filter(e => e.part === part && e.main), rows = Math.max(1, Math.min(12, Math.round(group))), total = Math.max(1, Math.ceil(end - 0.02), ...ev.map(e => Math.ceil(from(e) + span(e) - 0.02))), lines = Math.max(1, Math.ceil(total / rows));
     const at = new Map(), busy = new Set(); // 박 -> 그 안의 음들, 앞 음이 이어지는 박
     for (const e of ev) { const x = from(e), b = Math.floor(x + 0.05); if (!at.has(b)) at.set(b, []); at.get(b).push({ e, f: snap(x) }); for (let k = b + 1; k < x + span(e) - 0.1; k++) busy.add(k); }
+    // 장구 파트 자체를 볼 때 옆에 기본 장단을 다시 그리면 드럼이 맡은 마디에도 장구가 있는 것처럼 보인다.
+    if (ev.some(e => e.inst === 'janggu' && e.b !== undefined)) jd = null;
     const drum = piece.events.filter(e => e.inst === 'janggu' && e.b !== undefined && e.part !== part), hitsAt = b => drum.length ? drum.filter(e => Math.floor(e.b + 0.01) === b).map(e => [snap(e.b), e.label]) : jd.hits.filter(([p]) => Math.floor(p / jd.unit) === b % (jd.len / jd.unit)).map(([p, n]) => [(p % jd.unit) / jd.unit, n]); // 곡에 장구가 있으면 실제로 친 대로, 없으면 고른 장단대로 적는다
-    const frag = document.createDocumentFragment();
+    const frag = document.createDocumentFragment(), modern = ev.some(e => e.inst === 'piano' || e.inst === 'drums');
+    root.classList.toggle('modern', modern);
     for (let l = 0; l < lines; l++) {
       const gak = el('div', 'gak'), side = jd && el('div', 'col jd'), col = el('div', 'col');
       for (let r = 0; r < rows; r++) {
@@ -29,7 +33,11 @@ export class Paper {
         const l0 = at.get(b), ns = l0 ? [...new Map(l0.map(x => [x.f, x])).values()].sort((x, y) => x.f - y.f) : [];
         ns.forEach((x, i) => {
           const next = ns[i + 1]?.f ?? 1, s = el('span', ns.length > 4 ? 'ss' : ns.length > 2 ? 's' : ''), h = Math.min(next - x.f, ns.length > 1 ? 0.5 : 1); s.style.top = `${(x.f + h / 2) * 100}%`;
-          if (x.e.kind === 'perc') { const g = strokeSign(x.e.label); if (g) s.innerHTML = g; else s.textContent = x.e.label; s.title = x.e.label; }
+          if (modern) {
+            const same = l0.filter(y => y.f === x.f).map(y => y.e.label);
+            s.title = same.join(' + '); s.textContent = same.join('·'); s.setAttribute('aria-label', s.title);
+          }
+          else if (x.e.kind === 'perc') { const g = strokeSign(x.e.label); if (g) s.innerHTML = g; else s.textContent = x.e.label; s.title = x.e.label; }
           else { const m = Math.round(x.e.midi), chord = l0.filter(y => y.f === x.f).length > 1, extra = ORN[x.e.orn], t = TECH[x.e.tech]; s.textContent = hanja(m); s.title = [`${yulName(m)} ${flat(m)}`, t?.name, extra?.name, x.e.sway && (x.e.sway > 1 ? '깊은 농현' : '농현')].filter(Boolean).join(', ') + (chord ? ', 화음' : '');
             const sup = el('sup'); if (MARK[x.e.orn]) sup.innerHTML = svg(MARK[x.e.orn], 'mk'); else if (extra || t) sup.textContent = (extra ?? t).name[0]; else if (x.e.sway) sup.innerHTML = svg(MARK.sway, 'mk'); if (sup.childNodes.length) s.append(sup); }
           c.append(s);

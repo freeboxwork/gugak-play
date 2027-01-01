@@ -1,6 +1,6 @@
 # 시험을 돌리고, 통과하면 public 폴더를 GitHub Pages에 올린다.
-# 비공개 저장소에서는 시험만 돌리고 게시하지 않는다. 공개로 바꾼 뒤
-# 저장소 Settings > Pages > Source를 "GitHub Actions"로 바꿔야 게시된다.
+# 복사한 저장소에서는 Settings > Pages > Source를 "GitHub Actions"로 바꿔야 게시된다.
+# 비공개 저장소에서는 시험만 돌린다.
 name: test and deploy
 on:
   push: { branches: [main] }

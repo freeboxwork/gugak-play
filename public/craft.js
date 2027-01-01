@@ -92,7 +92,9 @@ export function phrase(inst, midi, { d, link, depth = 0, orn, up = 2, lo = -Infi
   const run = (list, t, offset, len, rise, back, x) => {
     for (let n = 0, s = list[0]; ; s = list[++n % list.length], offset = back(s, n), rise = LAP) {
       const k = rate(s), room = Math.max(0.3, (endOf(s) - offset) / k), top = s.tops?.findLast(c => c > offset + 0.5 * k && c < offset + (room - LAP / 2) * k), out = top ? (top - offset) / k - LAP / 2 : room - LAP; // 떨리는 중이면 물결의 꼭대기에서 넘어간다
-      if (len === undefined || len <= room + 0.06 || n > 60) return put(s, t, offset, len, rise, { ...x, ...(len === undefined && { room: out }) });
+      // 도막마다 최소 0.2초씩 전진한다. 짧은 녹음도 악보에서 요청한 길이까지 계속 잇는다.
+      if (len === undefined || len <= room + 0.06) return put(s, t, offset, len, rise, { ...x, ...(len === undefined && { room: out }) });
+      if (!Number.isFinite(len) || !(out > 0)) throw new Error('녹음 도막의 길이를 계산할 수 없습니다');
       put(s, t, offset, out, rise, { ...x, fade: LAP }); t += out; len -= out;
     }
   };
@@ -138,8 +140,15 @@ export function ending(inst, midi, orn) { const s = ORN[orn]?.take && takeOf(ins
 const swell = (d, r) => (d >= 0.4 ? [[0, 0.93], [d * (0.2 + 0.4 * r), 1], [d, 0.9 - 0.14 * r]] : [[0, 0.95]]);
 /** 도막 하나의 크기 꺾은선. whole = 음 전체의 길이. 녹음 여러 개를 이은 음은 녹음마다 다른 크기 변화(lv)를 고르게 해서 이은 자리에서 튀지 않게 한다.
  *  join = 'all'(처음부터 고르게), 'later'(손으로 오래 누르는 음: 처음은 녹음 그대로 두고 차츰 고르게) */
-export function breath({ at, d, rise, s, offset = 0, room }, whole, { r = 0.5, join, rate = 1 } = {}) {
-  const long = d ?? (room && room + LAP), p = whole ? swell(whole, r) : [[0, 1]], k = Math.min(rise ?? 0, (long ?? 1) * 0.5), part = t => (join === 'later' ? Math.min(1, Math.max(0, (t - 0.8) / 1.5)) : 1);
+export function breath({ at, d, rise, s, offset = 0, room }, whole, { r = 0.5, join, rate = 1, arc } = {}) {
+  const long = d ?? (room && room + LAP), k = Math.min(rise ?? 0, (long ?? 1) * 0.5), part = t => (join === 'later' ? Math.min(1, Math.max(0, (t - 0.8) / 1.5)) : 1);
+  let p = whole ? swell(whole, r) : [[0, 1]];
+  if (arc && whole) {
+    // 음마다 세기를 초기화하지 않고, 녹음 도막을 바꿔도 구절의 꺾은선을 계속 따라간다.
+    const points = [[0, arc.start], [whole / 2, arc.middle], [whole, arc.end]];
+    const times = new Set([...p.map(([t]) => t), whole / 2, whole]);
+    p = [...times].sort((a, b) => a - b).map(t => [t, (1 - arc.amount) * lineAt(p, t) + arc.amount * lineAt(points, t)]);
+  }
   const even = t => { if (!join || !s?.lv) return 1; const x = (offset + t * rate) / 0.2, i = Math.min(s.lv.length - 1, Math.floor(x)), a = s.lv[i], b = s.lv[Math.min(s.lv.length - 1, i + 1)]; return 10 ** (-(a + (b - a) * Math.min(1, x - i)) * 0.9 * part(t) / 20); }, v = t => lineAt(p, at + t) * even(t);
   if (!join && !whole) return k ? [[0, 0], [k, 1]] : [];
   const ts = new Set([...p.map(([t]) => t - at), ...(join ? [...Array(Math.ceil(long / 0.2))].map((_, i) => i * 0.2) : [])].filter(t => t > k + 0.01 && t < long - 0.01)); return [[0, k ? 0 : v(0)], ...(k ? [[k, v(k)]] : []), ...[...ts].sort((a, b) => a - b).map(t => [t, v(t)]), [long, v(long)]];

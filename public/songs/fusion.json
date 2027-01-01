@@ -1,0 +1,61 @@
+{
+  "title": "별빛 마루 · 퓨전",
+  "rhythm": "alternate",
+  "bpm": 86,
+  "space": "hall",
+  "humanize": 0.13,
+  "beats_per_line": 4,
+  "tempo": [{ "at": 28, "bpm": 72, "over": 3.5 }],
+  "parts": [
+    {
+      "instrument": "sanjo_gayageum",
+      "volume": 0.92,
+      "pan": -0.18,
+      "melody": "R:.5 D4:.5 G4:.75 A4:.25 Bb4:.5 D5:.5 A4:1 | G4:1.25~ R:.25 D4:.5 F4:.5 G4:.5 D4:.5 R:.5 | Bb3:.5 F4:.5 D4:1 R:1 G4:.5 F4:.5 | D4:.5 A3:.5 D4:.5 R:.5 F4:.5 G4:.5 A4:1 | D5:.75 Bb4:.25 G4:.5 D4:.5 R:.5 G4:.5 A4:.5 Bb4:.5 | F4:.5 D4:.5 G4:1~ R:1.5 D4:.5 | C4:.5 G4:.5 Bb4:.75 A4:.25 G4:.5 F4:.5 D4:1 | G3+D4:.5 G4:.5 D5:.5 Bb4:.5 G4:2~"
+    },
+    {
+      "instrument": "daegeum",
+      "volume": 0.75,
+      "pan": 0.21,
+      "melody": "R:7.5 D5:.5 | F5:1 G5:.5 D5:1.25~ Bb4:.25 G4:1 | A4:.5 D5:1 F5:.5 A5:1.5~[숨] R:.5 | R:4 | R:.5 G5:.5 F5:.5 D5:.5 Bb4:1.25 G4:.75 | F4:.5 G4:.5 A4:1 Bb4:.5 D5:.5 F5:1 | D5:1~ R:.5 Bb4:.5 G4:2~"
+    },
+    {
+      "instrument": "piano",
+      "pan": -0.08,
+      "volume": 0.70,
+      "chords": { "symbols": "Gm9 Ebmaj7 Bbmaj7 Dm7", "style": "hold", "beats": 4 },
+      "melody": "R:2.75 D5:.25 F5:.5 D5:.5 | R:2 Bb3+D4+G4:1 R:1 | R:2.5 A4:.5 F4:.5 D4:.5 | R:2 A3+C4+F4:1.5 R:.5 | G2+D3+Bb3+D4+A4:1.5 R:.5 Bb3+D4+F4:.75 R:.75 G4:.5 | Eb2+G3+Bb3+D4:1.5 R:.5 G3+Bb3+D4:.5 R:.5 G4:.5 Bb4:.5 | C3+G3+Bb3+Eb4:1.5 R:.5 D3+A3+C4+F4:1.5 R:.5 | G2+D3+G3+Bb3+D4:1.5 R:.5 D4+G4+A4:2"
+    },
+    {
+      "instrument": "drums",
+      "volume": 0.64,
+      "beat": { "name": "dream", "at": 4, "repeat": 6, "swing": 0.32 },
+      "notes": [
+        { "at": 0, "stroke": "kick", "velocity": 0.82 },
+        { "at": 1.5, "stroke": "hat", "velocity": 0.47 },
+        { "at": 2, "stroke": "rim", "velocity": 0.74 },
+        { "at": 3.5, "stroke": "open", "velocity": 0.56 },
+        { "at": 8, "stroke": "crash", "velocity": 0.37 },
+        { "at": 15.25, "stroke": "tom_midhigh", "velocity": 0.57 },
+        { "at": 15.5, "stroke": "tom_low", "velocity": 0.6 },
+        { "at": 15.75, "stroke": "floor_low", "velocity": 0.77 },
+        { "at": 16, "stroke": "crash2", "velocity": 0.49 },
+        { "at": 26.75, "stroke": "snare2", "velocity": 0.41 },
+        { "at": 27.5, "stroke": "tom_low", "velocity": 0.6 },
+        { "at": 27.75, "stroke": "floor_low", "velocity": 0.67 },
+        { "at": 28, "stroke": "kick", "velocity": 0.93 },
+        { "at": 28, "stroke": "ride", "velocity": 0.62 },
+        { "at": 29, "stroke": "rim", "velocity": 0.58 },
+        { "at": 30, "stroke": "kick2", "velocity": 0.63 },
+        { "at": 30, "stroke": "crash", "velocity": 0.42 }
+      ]
+    },
+    {
+      "instrument": "janggu",
+      "volume": 0.73,
+      "pan": 0.27,
+      "jangdan": { "name": "jajinmori", "at": 4, "repeat": 6 },
+      "melody": "R:3 기덕:.5 더:.5 | R:24 | 덩:1 쿵:.5 더:.5 덩:2"
+    }
+  ]
+}

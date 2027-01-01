@@ -1,5 +1,5 @@
 // Web Audio 샘플러
-import { tail } from './score.js';
+import { durationOf, tail } from './score.js';
 import { lineAt } from './craft.js';
 import { align, impulse, OPEN, SPACES } from './dsp.js';
 
@@ -7,9 +7,9 @@ import { align, impulse, OPEN, SPACES } from './dsp.js';
 function wire(c) {
   const bus = c.createGain(), wet = c.createGain(), rv = c.createConvolver(), lim = c.createDynamicsCompressor();
   lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004; rv.normalize = false;
-  bus.connect(lim); bus.connect(rv).connect(wet).connect(lim);
+  bus.connect(lim); rv.connect(wet).connect(lim);
   const space = id => { const s = SPACES[id] ?? SPACES.none; wet.gain.value = s.wet; if (s.wet) { const ir = impulse(s, c.sampleRate), b = c.createBuffer(2, ir[0].length, c.sampleRate); ir.forEach((x, k) => b.copyToChannel(x, k)); rv.buffer = b; } };
-  return { bus, out: lim, space };
+  return { bus, rv, out: lim, space };
 }
 
 /** 녹음 한 도막. d가 없으면 손을 뗄 때까지(또는 녹음 끝까지) 이어진다. offset은 녹음의 어디서부터 쓸지, was는 이어 받을 앞 도막, env는 음 안에서 세기가 움직이는 꺾은선이다.
@@ -23,7 +23,11 @@ function sing(c, w, buf, e, when, was) {
   let node = s;
   if (e.tone < OPEN) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.tone; f.Q.value = -3.0103; node = node.connect(f); }
   if (e.shelf) { const f = c.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 2600; f.gain.value = e.shelf; node = node.connect(f); }
-  node.connect(g).connect(p).connect(w.bus); s.start(when, e.offset ?? 0);
+  node.connect(g).connect(p).connect(w.bus);
+  // 거리마다 직접음과 잔향의 비율만 달리하고 한 공간의 잔향기를 공유한다.
+  if (e.send === undefined) p.connect(w.rv);
+  else { const send = c.createGain(); send.gain.value = e.send; p.connect(send).connect(w.rv); }
+  s.start(when, e.offset ?? 0);
   const end = x => { try { s.stop(x); } catch {} };
   const v = {
     e, t0: when, pcm: buf.getChannelData(0),
@@ -46,6 +50,31 @@ export class Note {
   swap(list, fade) { const now = this.eng.ctx.currentTime; this.stop(now, fade); this.add(list, now); return now; }
 }
 
+/** 긴 곡을 WAV로 만들 때 아직 시작하지 않은 소리의 처리 비용을 줄이기 위해 6초씩 예약한다.
+ * 같은 OfflineAudioContext 안에서 앞 음의 여운, 이음새와 공간 울림을 유지한다. */
+export async function renderOffline(ctx, events, schedule) {
+  if (events.length < 250 || !ctx.suspend || !ctx.resume) {
+    for (const e of events) schedule(e);
+    return ctx.startRendering();
+  }
+  const span = 6, batches = new Map(), pending = [];
+  for (const e of events) {
+    const start = Math.floor(e.t / span) * span;
+    if (!batches.has(start)) batches.set(start, []);
+    batches.get(start).push(e);
+  }
+  for (const [start, batch] of batches) {
+    if (!start) { for (const e of batch) schedule(e); continue; }
+    // 브라우저가 처리 단위에 맞춰 정지 시각을 반올림해도 첫 음을 놓치지 않도록 앞서 예약한다.
+    pending.push(ctx.suspend(start - .1).then(() => {
+      for (const e of batch) schedule(e);
+      return ctx.resume();
+    }));
+  }
+  const [audio] = await Promise.all([ctx.startRendering(), ...pending]);
+  return audio;
+}
+
 export class Engine {
   constructor(base = 'samples/') { this.base = base; this.buf = new Map(); this.live = new Set(); this.timers = []; this.room = 'room'; this.runs = new Map(); }
   get ready() { return this.ctx?.state === 'running'; }
@@ -62,7 +91,7 @@ export class Engine {
   load(file) {
     if (!this.buf.has(file)) {
       const p = fetch(this.base + file).then(r => { if (!r.ok) throw new Error(`${file} ${r.status}`); return r.arrayBuffer(); }).then(b => this.ctx.decodeAudioData(b)).then(b => (p.done = b));
-      p.catch(() => this.buf.delete(file)); this.buf.set(file, p);
+      p.catch(() => { if (this.buf.get(file) === p) this.buf.delete(file); }); this.buf.set(file, p);
     }
     return this.buf.get(file);
   }
@@ -75,11 +104,14 @@ export class Engine {
   }
   /** 컴파일된 악보 재생. 0.5초 앞까지만 미리 예약해 긴 곡도 가볍게 돈다.
    *  slot이 다르면 함께 울린다(장단을 깔고 곡을 얹는 식). loop면 piece.cycle초마다 되풀이하고, 도는 동안 swap으로 가락을 바꿀 수 있다. */
-  async play(piece, { slot = 'song', loop = false, onNote, onStart, onEnd, volume = 1 } = {}) {
+  async play(piece, { slot = 'song', loop = false, onNote, onStart, onEnd, volume = 1, preload = [] } = {}) {
     this.stop(slot); const run = { volume, piece, voices: new Set(), timers: new Set(), last: new Map() }; this.runs.set(slot, run);
-    await Promise.all([...new Set(piece.events.map(e => e.file))].map(f => this.load(f)));
+    const files = new Set([...preload, ...piece.events.map(e => e.file)]);
+    try { await Promise.all([...files].map(f => this.load(f))); }
+    catch (err) { if (this.runs.get(slot) === run) this.stop(slot); throw err; }
     if (this.runs.get(slot) !== run) return false;
     run.t0 = this.ctx.currentTime + 0.12; let i = 0; if (piece.space) this.w.space(piece.space);
+    const duration = loop ? Infinity : durationOf(piece, this.room);
     const tick = () => {
       const now = this.ctx.currentTime;
       for (;;) {
@@ -88,7 +120,7 @@ export class Engine {
         const v = this.voice({ ...e, gain: e.gain * run.volume }, Math.max(at, now), run.last.get(e.part)); if (v) { run.last.set(e.part, v); run.voices.add(v); const end = v.ended; v.ended = () => { end(); run.voices.delete(v); }; }
         if (onNote) { const id = setTimeout(() => { run.timers.delete(id); onNote(e, run); }, Math.max(0, (at - now) * 1000)); run.timers.add(id); }
       }
-      if (!loop && now > run.t0 + run.piece.seconds + 0.3) { this.stop(slot); onEnd?.(); }
+      if (now >= run.t0 + duration) { this.stop(slot); onEnd?.(); }
     };
     onStart?.(run); tick(); run.iv = setInterval(tick, 60); return true;
   }
@@ -99,10 +131,13 @@ export class Engine {
   level() { if (!this.meter) return 0; const a = new Float32Array(2048); this.meter.getFloatTimeDomainData(a); return Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length); }
   /** 소리 이벤트 묶음을 16비트 WAV로 만든다 */
   async wav(piece) {
-    await Promise.all([...new Set(piece.events.map(e => e.file))].map(f => this.load(f)));
-    const sr = this.ctx.sampleRate, room = SPACES[piece.space ?? this.room], c = new OfflineAudioContext(2, Math.ceil((piece.seconds + 1.2 + room.sec) * sr), sr), w = wire(c); w.space(piece.space ?? this.room); w.out.connect(c.destination);
-    const last = new Map(); for (const e of piece.events) last.set(e.part, sing(c, w, this.buf.get(e.file).done, e, e.t, last.get(e.part)));
-    const r = await c.startRendering(), [L, R] = [r.getChannelData(0), r.getChannelData(1)], n = r.length, d = new DataView(new ArrayBuffer(44 + n * 4)); let pk = 0;
+    // 저장 도중 다른 악기를 선택해도 해당 곡의 버퍼는 렌더링이 끝날 때까지 보관한다.
+    const files = new Set(piece.events.map(e => e.file));
+    const audio = new Map(await Promise.all([...files].map(async file => [file, await this.load(file)])));
+    const sr = this.ctx.sampleRate, c = new OfflineAudioContext(2, Math.ceil(durationOf(piece, this.room) * sr), sr), w = wire(c); w.space(piece.space ?? this.room); w.out.connect(c.destination);
+    const last = new Map();
+    const r = await renderOffline(c, piece.events, e => last.set(e.part, sing(c, w, audio.get(e.file), e, e.t, last.get(e.part))));
+    const [L, R] = [r.getChannelData(0), r.getChannelData(1)], n = r.length, d = new DataView(new ArrayBuffer(44 + n * 4)); let pk = 0;
     for (let i = 0; i < n; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const g = pk > 0.89 ? 0.89 / pk : 1, str = (o, s) => [...s].forEach((x, i) => d.setUint8(o + i, x.charCodeAt(0)));
     str(0, 'RIFF'); d.setUint32(4, 36 + n * 4, true); str(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 2, true); d.setUint32(24, sr, true); d.setUint32(28, sr * 4, true); d.setUint16(32, 4, true); d.setUint16(34, 16, true); str(36, 'data'); d.setUint32(40, n * 4, true);
     for (let i = 0; i < n; i++) { d.setInt16(44 + i * 4, L[i] * g * 32767, true); d.setInt16(46 + i * 4, R[i] * g * 32767, true); }

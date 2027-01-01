@@ -3,3 +3,9 @@ raw/
 output/
 .claude/
 *.log
+tmp/
+__pycache__/
+# 내 컴퓨터에만 두는 곡과 그 시험. 공개할 권리가 없는 편곡이 섞일 수 있다
+public/local-songs.json
+public/songs/canon.json
+test/*.local.test.mjs

@@ -1,0 +1,50 @@
+/* 악보 가져오기 */
+#p-import { --muted: #b9b1a3; --line: #cfdcd639; overflow-wrap: anywhere; }
+#p-import h3 { font: 400 24px/1.35 var(--title); color: var(--hobun); }
+#desk #p-import p { margin: 0; line-height: 1.6; font-size: 14px; }
+#score-drop, .score-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+#score-drop { padding: 18px 22px; border: 1px dashed #94afa4a8; border-radius: 8px; background: #18352f51; }
+#score-drop.active { background: #23483d; border-color: #e3cdad; }
+#desk #score-drop #scan-info, #desk #p-import .score-foot, #desk #score-editor p { color: var(--muted); font-size: 13px; }
+#desk #score-open, #desk #score-play:not(.on) { background: var(--jagae); color: #13251f; font-weight: 600; }
+#p-import summary { cursor: pointer; color: #e3cdad; width: fit-content; padding: 13px 0; }
+#p-import textarea, #desk #p-import .score-cells input { display: block; width: 100%; color: var(--hobun); background: #1b1816; border: 1px solid var(--line); border-radius: 5px; padding: 8px; font: inherit; }
+#p-import textarea { resize: vertical; margin: 0 0 8px; line-height: 1.5; }
+#desk #p-import .err { color: #ffafa1; }
+#desk #p-import #score-message:not(:empty) { margin: 4px 0 12px; }
+#score-work { border-top: 1px solid var(--line); padding-top: 16px; }
+#score-photo { margin-top: 4px; }
+#score-photo img { max-width: 100%; max-height: 520px; object-fit: contain; background: #fff; }
+#score-tracks { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(330px,100%),1fr)); gap: 8px 22px; margin: 14px 0; }
+#score-tracks label { justify-content: space-between; background: #ffffff08; padding: 6px 8px 6px 12px; border-left: 2px solid #75a794; }
+#score-tracks span { overflow: hidden; text-overflow: ellipsis; }
+#score-tracks select { flex: none; }
+.score-settings { display: flex; gap: 8px 22px; flex-wrap: wrap; }
+#p-import .score-settings label { gap: 8px; }
+#score-editor { margin: 12px 0; padding: 0 12px; border-block: 1px solid var(--line); }
+#score-editor[open] { padding-bottom: 14px; }
+#desk #score-editor p { margin: 10px 0 6px; }
+#score-voice { max-width: min(56vw, 320px); }
+.score-table { max-width: 660px; margin-bottom: 12px; }
+.score-cells { display: grid; grid-template-columns: 44px 1fr 1fr 1fr 64px; align-items: center; gap: 5px; text-align: center; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.score-cells span { color: var(--muted); font-size: 13px; }
+#desk .score-cells button { padding: 0 5px; font-size: 14px; }
+#score-notice { white-space: pre-line; }
+#score-actions { margin: 12px 0; }
+@media (max-width: 670px) {
+  #desk #views button { font-size: clamp(16px,4.8vw,18px); padding: 0 4px; }
+  #desk #views button:first-child { margin-left: -4px; }
+  #score-drop { padding: 13px; }
+  #score-open, #score-cancel { width: 100%; }
+  .score-settings { display: grid; grid-template-columns: 1fr; }
+  #p-import .score-settings label { justify-content: space-between; }
+  #p-import .score-settings select { width: 64%; }
+  #score-bpm { margin-left: auto; }
+  #score-editor { padding-inline: 0; }
+  #score-editor .row > label { flex: 1 0 100%; }
+  #score-voice { flex: 1; max-width: none; }
+  .score-cells { grid-template-columns: 30px 1fr 1fr 1fr 42px; gap: 3px; }
+  #desk #p-import .score-cells input { padding: 5px 2px; font-size: 16px; }
+  #score-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  #desk #score-actions button { padding-inline: 5px; }
+}

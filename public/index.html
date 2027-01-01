@@ -4,16 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>국악 연주대</title>
-<meta name="description" content="국립국악원 음원으로 가야금, 거문고, 해금, 대금, 장구를 브라우저에서 연주합니다. 농현과 시김새, 장단과 정간보를 갖춘 오픈 소스 국악기.">
+<meta name="description" content="국악기 13종, 피아노 88건반, 드럼 61종의 실연 녹음으로 연주합니다. 장구와 드럼이 번갈아 나오는 퓨전 음악을 만들고 WAV로 저장하세요.">
 <meta property="og:title" content="국악 연주대">
 <meta property="og:description" content="브라우저에서 연주하는 오픈 소스 국악기. 농현, 시김새, 장단, 정간보.">
-<meta property="og:image" content="art/og.jpg">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://freeboxwork.github.io/gugak-play/">
+<meta property="og:image" content="https://freeboxwork.github.io/gugak-play/art/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14211f">
 <link rel="icon" href="art/pattern/samtaegeuk.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600&family=Noto+Serif+KR:wght@600&family=Song+Myung&display=swap">
 <link rel="preload" as="image" href="art/ilwol.webp">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="fusion.css">
+<link rel="stylesheet" href="import.css">
 </head>
 <body>
 <a class="skip" href="#stage">악기로 바로 가기</a>
@@ -31,6 +36,7 @@
 
   <div id="floor">
     <p id="hint" role="status"></p>
+    <label id="bank-label">피아노·드럼 <select id="bank"><option value="acoustic">실제 녹음</option><option value="sound">Sound 생성음</option></select></label>
     <p id="ai">AI 연결 안 됨</p>
     <button id="help" aria-haspopup="dialog">연주법</button>
   </div>
@@ -41,7 +47,9 @@
         <button role="tab" id="v-hand" aria-controls="p-hand">주법</button>
         <button role="tab" id="v-tone" aria-controls="p-tone">소리와 음계</button>
         <button role="tab" id="v-jd" aria-controls="p-jd">장단</button>
+        <button role="tab" id="v-fusion" aria-controls="p-fusion">퓨전</button>
         <button role="tab" id="v-song" aria-controls="p-song">곡</button>
+        <button role="tab" id="v-import" aria-controls="p-import">악보</button>
       </div>
       <div id="acts">
         <button id="stop" class="on" hidden>곡 멈춤</button>
@@ -76,9 +84,121 @@
       <div id="grid" role="group" aria-label="장단 짜기"></div>
     </div>
 
+    <div id="p-fusion" role="tabpanel" aria-labelledby="v-fusion" hidden>
+      <div class="row mix-top">
+        <label>스타일 <select id="mix-preset"></select></label>
+        <label>빠르기 <input id="mix-bpm" type="number" min="20" max="400" step="1" aria-label="퓨전 빠르기 BPM"></label>
+        <label>반복 <select id="mix-repeat"></select></label>
+        <label>연주 표현 <select id="mix-expression"><option value="0">기본</option><option value="0.65">자연스럽게</option><option value="1">풍부하게</option></select></label>
+        <div class="row mix-actions">
+          <button id="mix-play">합주 듣기</button>
+          <button id="mix-rec">함께 녹음</button>
+          <button id="mix-wav">WAV 저장</button>
+          <button id="mix-json">악보 저장</button>
+        </div>
+      </div>
+      <div class="row mix-rhythm" role="group" aria-label="리듬 선택">
+        <b>리듬</b>
+        <button data-rhythm="janggu">장구만</button>
+        <button data-rhythm="drums">드럼만</button>
+        <button data-rhythm="alternate">2마디씩 교대</button>
+        <button data-rhythm="none">타악기 끄기</button>
+        <span id="mix-rhythm-hint"></span>
+      </div>
+      <div class="row mix-harmony">
+        <label>코드 <input id="mix-chords" type="text" maxlength="420" spellcheck="false" placeholder="Dm7 Bbmaj7 F C" autocomplete="off"></label>
+        <label>피아노 <select id="mix-style"><option value="hold">화음</option><option value="pulse">엇박</option><option value="arp">아르페지오</option></select></label>
+        <label>국악기 <select id="mix-lead"></select></label>
+        <label>장구 <select id="mix-jang"></select></label>
+      </div>
+      <details id="mix-write">
+        <summary>국악기 가락 직접 쓰기</summary>
+        <input id="mix-melody" type="text" maxlength="2500" aria-label="직접 쓰는 가락" placeholder="D4:2~ F4 A4 G4:2 F4 D4" spellcheck="false" autocomplete="off">
+        <p>한 코드 진행만큼 적어 주세요. 남은 박은 쉽니다. 쉼표는 R, 농현은 ~, 시김새는 [꺾는음]으로 씁니다. 칸을 비우면 코드에 어울리는 가락을 만듭니다.</p>
+      </details>
+      <div class="row mix-levels">
+        <label>피아노 <input id="mix-piano-vol" type="range" min="0" max="100"><output for="mix-piano-vol"></output></label>
+        <label>드럼 <input id="mix-drums-vol" type="range" min="0" max="100"><output for="mix-drums-vol"></output></label>
+        <label>국악기 <input id="mix-lead-vol" type="range" min="0" max="100"><output for="mix-lead-vol"></output></label>
+        <label>장구 <input id="mix-jang-vol" type="range" min="0" max="100"><output for="mix-jang-vol"></output></label>
+      </div>
+      <div id="mix-cycle" aria-label="장구 장단"></div>
+      <div class="row mix-tools" id="mix-tools">
+        <label>드럼 <select id="mix-drum" aria-label="패턴에 더할 드럼"></select></label>
+        <button id="mix-add">줄 추가</button>
+        <label>세기 <select id="mix-accent"><option value="x">보통</option><option value="X">강</option><option value="o">약</option></select></label>
+        <label>스윙 <input id="mix-swing" type="range" min="0" max="100"><output for="mix-swing"></output></label>
+        <button id="mix-reset">기본 패턴</button>
+      </div>
+      <div id="mix-scroll" tabindex="0" aria-label="드럼 패턴 가로 스크롤">
+        <div id="mix-steps" role="group" aria-label="드럼 패턴 편집"></div>
+      </div>
+      <div class="row mix-summary">
+        <p id="mix-info" role="status"></p><span id="mix-time"></span>
+      </div>
+      <p id="mix-guide"><span id="mix-drums-guide">드럼 칸을 눌러 소리를 넣거나 지우고, Shift와 함께 눌러 강하게 바꾸세요. </span>한 코드가 한 마디입니다. 음량을 0으로 내리면 해당 파트가 빠집니다. 함께 녹음하면 반주와 직접 친 소리를 곡 탭에서 들을 수 있습니다.</p>
+    </div>
+
     <div id="p-song" role="tabpanel" aria-labelledby="v-song" hidden>
-      <div class="row"><select id="tune" aria-label="들을 곡"></select><button id="song">듣기</button><button id="save" disabled>WAV 저장</button></div>
-      <p>녹음한 연주도 이 목록에 들어옵니다. 악보는 아래 정간보에 펼쳐집니다.</p>
+      <div class="row">
+        <select id="tune" aria-label="들을 곡"></select>
+        <label>연주 표현 <select id="expression"><option value="score">악보대로</option><option value="0">끄기</option><option value="0.65">자연스럽게</option><option value="1">풍부하게</option></select></label>
+        <div class="row song-actions"><button id="song">듣기</button><button id="save" disabled>WAV 저장</button></div>
+      </div>
+      <p>연주 표현으로 구절의 강약과 악기 사이의 거리감을 조절합니다. 녹음과 AI 연주는 받은 그대로 들을 수 있습니다.</p>
+      <details id="song-source"><summary>이 곡에 쓰인 음원 출처</summary>
+        <p id="song-credits"></p>
+        <button data-copy="song-credits">출처 복사</button>
+      </details>
+    </div>
+    <div id="p-import" role="tabpanel" aria-labelledby="v-import" hidden>
+      <div id="score-drop">
+        <div>
+          <h3>내 악보로 연주하기</h3>
+          <p>MusicXML · MXL · 연주대 JSON · TXT <span id="scan-types"></span></p>
+          <p id="scan-info">악보 파일을 이곳에 끌어 놓거나 직접 고르세요.</p>
+        </div>
+        <input type="file" id="score-file" accept=".musicxml,.xml,.mxl,.txt,.json,.png,.jpg,.jpeg,.pdf" hidden>
+        <button id="score-open">악보 열기</button>
+        <button id="score-cancel" hidden>인식 취소</button>
+      </div>
+      <details id="score-paste"><summary>음이름이나 악보 내용 붙여넣기</summary>
+        <textarea id="score-text" aria-label="음이름, MusicXML 또는 악보 JSON" rows="3" spellcheck="false" placeholder="G4:1 B4:.5 A4:.5 R:1 D5:1"></textarea>
+        <div class="row"><button id="score-read">읽어 보기</button><p>음 뒤에 길이(박)를 적으세요. R은 쉼표, +는 화음입니다.</p></div>
+      </details>
+      <p id="score-message" role="status"></p>
+      <div id="score-work" hidden>
+        <div class="score-heading">
+          <div><h3 id="score-title"></h3><p id="score-meta"></p></div>
+          <button id="score-clear">악보 닫기</button>
+        </div>
+        <details id="score-photo" hidden><summary>원본 사진 확인</summary><img alt="가져온 악보 원본"></details>
+        <div id="score-tracks"></div>
+        <div class="score-settings">
+          <label>빠르기 <input id="score-bpm" type="number" min="20" max="400" step="any" aria-label="악보 빠르기 BPM"> BPM</label>
+          <label>음높이 <select id="score-range"><option value="auto">옥타브 맞춤</option><option value="exact">원음 유지</option></select></label>
+          <label>장구 <select id="score-beat"></select></label>
+          <label>연주 표현 <select id="score-feel"><option value="score">악보대로</option><option value="0">끄기</option><option value="0.65">자연스럽게</option><option value="1">풍부하게</option></select></label>
+        </div>
+        <details id="score-editor">
+          <summary>음표 확인 및 수정</summary>
+          <div class="row"><label>파트 <select id="score-voice"></select></label>
+            <button id="score-back">이전</button><span id="score-page"></span><button id="score-next">다음</button>
+          </div>
+          <p>첫 박은 0입니다. 화음은 시작 박을 같게, 쉼은 두 음 사이를 비워 적으세요. 다른 음의 자리는 그대로 유지됩니다.</p>
+          <div class="score-table">
+            <div class="score-cells" aria-hidden="true"><span>순서</span><span>음이름</span><span>시작 박</span><span>길이</span><span></span></div>
+            <div id="score-notes"></div>
+          </div>
+          <div class="row"><button id="score-add">음표 추가</button><button id="score-undo" disabled>수정 취소</button></div>
+        </details>
+        <p id="score-notice" role="status"></p>
+        <div id="score-actions" class="row">
+          <button id="score-play">국악기로 듣기</button><button id="score-show">정간보 보기</button>
+          <button id="score-json">악보 저장</button><button id="score-wav">WAV 저장</button>
+        </div>
+        <p class="score-foot">저장을 눌러야 파일이 만들어집니다. 음원 출처는 곡 탭에서 확인할 수 있습니다.</p>
+      </div>
     </div>
   </section>
 </div>
@@ -104,6 +224,7 @@
     </div>
     <div>
       <h3>연결</h3>
+      <p>먼저 <a href="https://github.com/freeboxwork/gugak-play#실행" target="_blank" rel="noopener">GitHub에서 소스를 내려받아 설치</a>하세요. AI 연결은 내 컴퓨터에서 실행할 때만 됩니다.</p>
       <div class="code"><pre id="c1">claude mcp add --scope user gugak-play -- node 설치한폴더/server/mcp.mjs</pre><button data-copy="c1">복사</button></div>
       <h3>AI에게 보낼 말</h3>
       <div class="code"><pre id="c2">gugak-play로 국악 창작곡을 만들어 줘. 먼저 list_instruments로 악기와 주법을 보고,
@@ -123,9 +244,10 @@
 
 <footer>
   <div class="wrap">
-    <p>음원: <a id="src" target="_blank" rel="noopener">국립국악원 국악기 디지털 음원</a>, 공공누리 제1유형(출처표시). 음별로 자르고 음량, 음높이, 음색을 가공했습니다. 국립국악원이 만들거나 보증한 앱이 아닙니다.</p>
-    <p>누구나 무료로, 상업적으로도 쓸 수 있습니다. 소스를 배포할 때는 MIT 라이선스 파일을, 음원이나 여기서 만든 음악을 쓸 때는 국립국악원 출처를 함께 적어 주세요.</p>
-    <p>코드는 MIT 라이선스입니다. 배경과 악기 그림은 AI로 만들었고, 문양은 직접 그렸습니다.</p>
+    <p>국악기 13종에는 <a id="src" target="_blank" rel="noopener">국립국악원 국악기 디지털 음원</a>을 사용했습니다. 공공누리 제1유형(출처표시)으로, 음별로 자르고 음량, 음높이, 음색을 가공했습니다. 국립국악원이 만들거나 보증한 앱이 아닙니다.</p>
+    <p>피아노는 <a href="https://theremin.music.uiowa.edu/MISpiano.html">아이오와대학교의 스타인웨이 B 녹음</a>(Evan Mazunik), 드럼과 타악기는 <a href="https://audizer.com/free-drum-kits/acoustic/">Audizer</a>가 정리한 Versilian Studios·Karoryfer Samples의 녹음과 <a href="https://versilian-studios.com/vcsl/">VCSL</a>, <a href="https://freepats.zenvoid.org/Percussion/world-and-rare-percussion.html">FreePats</a>의 녹음입니다. 피아노·드럼에서 Sound 생성음을 선택하면 OpenAI Sound로 만든 별도 샘플이 울립니다.</p>
+    <p>국악기 음원이 포함된 음악을 공개할 때는 국립국악원 출처를 함께 적어 주세요.</p>
+    <p>국악 연주대 2.2.0 · <a href="https://github.com/freeboxwork/gugak-play" target="_blank" rel="noopener">GitHub 소스</a> · 코드는 MIT 라이선스입니다. 배경과 악기 그림은 AI로 만들었고, 문양은 직접 그렸습니다.</p>
   </div>
 </footer>
 

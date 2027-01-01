@@ -1,9 +1,9 @@
 {
   "name": "gugak-play",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "국립국악원 음원으로 연주하는 웹 국악기와 AI용 MCP 서버",
+  "description": "국악기 13종, 피아노 88건반과 드럼 61패드의 실연 녹음으로 합주하는 웹 악기와 AI용 MCP 서버",
   "license": "MIT",
   "keywords": [
     "gugak",
@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "@xmldom/xmldom": "^0.9.12",
     "mpg123-decoder": "^1.0.3",
     "zod": "^4.6.7"
   }

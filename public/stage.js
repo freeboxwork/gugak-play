@@ -1,6 +1,7 @@
 // 악기를 그린다. 소리는 내지 않고, 누를 수 있는 자리(slots)를 돌려준다.
 import { MODES, inMode } from './craft.js';
 import { Fx } from './fx.js';
+import { fusionStage } from './fusion-stage.js';
 import { noteName, rangeOf, yulHanja, yulName } from './score.js';
 
 export const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -43,11 +44,16 @@ class Strings {
 }
 
 export class Stage {
-  constructor(root, level = () => 0) { this.root = root; this.fx = Fx.make(root, level); }
+  constructor(root, level = () => 0) {
+    this.root = root; this.fx = Fx.make(root, level);
+    this.settings = { octave: 3, bank: 0, full: false };
+  }
   /** 악기를 그리고 slots를 만든다: [{midi, file?, inst, el, key, row, xb}] */
-  show(inst, { mode, tonic, by }) {
+  show(inst, { mode, tonic, by, onPedal, bank }) {
     const r = this.root; this.strings?.ro.disconnect(); this.strings = null; r.replaceChildren(); this.slots = [];
-    if (inst.kind === 'perc') this.percussion(by); else if (inst.id === 'geomungo') this.geomungo(inst); else if (inst.kind === 'pluck' || inst.id === 'ajaeng') this.zither(inst); else this.pipe(inst, mode, tonic);
+    this.resize?.disconnect();
+    if (inst.fusion) Object.assign(this, fusionStage(r, inst, this.settings, onPedal, bank));
+    else if (inst.kind === 'perc') this.percussion(by); else if (inst.id === 'geomungo') this.geomungo(inst); else if (inst.kind === 'pluck' || inst.id === 'ajaeng') this.zither(inst); else this.pipe(inst, mode, tonic);
     this.slots.forEach((s, i) => { s.i = i; s.el.dataset.i = i; }); this.fx?.attach(); return this.slots;
   }
   box(tail, head) { const z = el('div', 'zither'); z.style.cssText = `--tl:max(${tail * 100}%,${26}px);--hd:max(${head * 100}%,58px)`; const hd = el('div', 'head'); z.append(el('div', 'tail'), hd); const cv = el('canvas'); z.append(cv); this.root.append(z); this.strings = new Strings(cv); this.strings.head = hd; return z; }
@@ -105,6 +111,7 @@ export class Stage {
 
   /** 셰이더 효과. x = 누른 자리(0~1, 현악기) */
   light(slot, amp, hold, x) {
+    if (slot.inst.fusion) return;
     const fx = this.fx; if (!fx) return; const k = Math.min(1, amp / 10), { inst, el: n } = slot;
     if (inst.kind === 'perc') {
       if (inst.id === 'janggu') { // 왼쪽이 궁편, 오른쪽이 채편. 기덕과 더러러러는 채가 여러 번 튄다

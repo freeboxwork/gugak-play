@@ -2,6 +2,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { handleScan } from './omr.mjs';
 export const PORT = Number(process.env.GUGAK_PORT ?? 4178), URL_ = `http://127.0.0.1:${PORT}`;
 const PUB = fileURLToPath(new URL('../public/', import.meta.url));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg' };
@@ -17,13 +18,18 @@ export function startWeb() {
     req.on('end', () => { try { ok(JSON.parse(Buffer.concat(c) || '{}')); } catch (e) { no(e); } }); req.on('error', no);
   });
   const status = () => ({ app: 'gugak-play', tabs: tabs.size, audio: [...tabs.values()].some(t => t.audio), playing: [...tabs.values()].some(t => t.playing) });
-  // 소리가 켜진 화면을 먼저, 없으면 가장 최근에 연 화면 하나에만 보낸다(여러 탭이 겹쳐 울리지 않게)
-  const target = () => { const a = [...tabs.values()].reverse(); return a.find(t => t.audio) ?? a[0]; };
+  // 새 탭을 열어도 연주 중인 탭에서 멈추거나 곡을 바꾼다. 새 곡은 소리가 켜진 탭에서만 시작한다.
+  const target = type => {
+    const a = [...tabs.values()].reverse();
+    return a.find(t => t.playing && (type === 'stop' || t.audio)) ?? a.find(t => t.audio) ?? a[0];
+  };
   const srv = http.createServer(async (req, res) => {
     try {
       // 다른 웹사이트가 이 서버를 조종하지 못하게 막는다
       if (!HOSTS.includes(req.headers.host) || (req.headers.origin && !HOSTS.some(h => req.headers.origin === `http://${h}`))) return json(res, 403, { error: 'forbidden' });
       const u = new URL(req.url, URL_);
+      if (u.pathname === '/local-songs.json') return json(res, 200, await readFile(path.join(PUB, 'local-songs.json'), 'utf8').then(JSON.parse).catch(() => [])); // 내 컴퓨터에만 두는 곡. 없으면 빈 목록
+      if (u.pathname === '/api/omr') return await handleScan(req, res, json);
       if (u.pathname === '/api/status') return json(res, 200, status());
       if (u.pathname === '/api/events') {
         const id = String(++seq), tab = { id, res, audio: false, playing: false };
@@ -38,7 +44,7 @@ export function startWeb() {
         if (u.pathname === '/api/state') { const t = tabs.get(String(b.id)); if (t) { t.audio = !!b.audio; t.playing = !!b.playing; } return json(res, 200, { ok: !!t }); }
         if (u.pathname === '/api/ack') { wait.get(b.cmd)?.(b); return json(res, 200, { ok: true }); }
         if (u.pathname === '/api/send') {
-          const t = target(); if (!t) return json(res, 200, { ok: false, reason: 'no_tab' });
+          const t = target(b.type); if (!t) return json(res, 200, { ok: false, reason: 'no_tab' });
           const cmd = `c${++seq}`, ack = new Promise(r => { wait.set(cmd, r); setTimeout(r, 6000, { ok: false, reason: 'timeout' }); });
           t.res.write(`data: ${JSON.stringify({ ...b, cmd })}\n\n`);
           const r = await ack; wait.delete(cmd); return json(res, 200, r);
