@@ -14,7 +14,7 @@ const $ = s => document.querySelector(s), clamp = (x, a, b) => Math.max(a, Math.
 const M = await fetch('instruments.json').then(r => r.json()), by = Object.fromEntries(instrumentsOf(M).map(i => [i.id, i]));
 const TABS = [...M.instruments.filter(i => i.kind !== 'perc'), { id: 'perc', name: '타악기', kind: 'perc' }, PIANO, DRUMS];
 const SONGS = [
-  ['arirang', '아리랑'],
+  ['arirang', '아리랑'], ['pachelbel', '파헬벨 캐논 · 국악 네 마당'],
   ['fusion-janggu', '별빛 마루 · 장구'], ['fusion-drums', '별빛 마루 · 드럼'], ['fusion', '별빛 마루 · 교대'],
   ['kkotbaram', '꽃바람 타고'], ['sanjo', '마루 끝 달빛'], ['sinmyeong', '신명'], ['hwanseung', '갈아타는 길'], ['hwanseung-short', '갈아타는 길 (8초)'],
 ];

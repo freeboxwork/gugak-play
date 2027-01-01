@@ -16,6 +16,8 @@ https://www.gugak.go.kr/digitaleum/front/monotone/list.do
 - public/art/pattern/*.svg   tools/patterns.mjs가 그리는 전통 문양. MIT
 - 글꼴(Google Fonts에서 불러옴, 저장소에는 없음): 송명, Gothic A1, Noto Serif KR. SIL Open Font License 1.1
 - 아리랑   전래 민요
+- 파헬벨 캐논 · 국악 네 마당   원곡은 요한 파헬벨(1653~1706)의 카논 P.37로 저작권이 끝났습니다. 국악 편곡은 이 프로젝트가 새로 했습니다(MIT).
+  선율은 Mutopia Project의 악보(Michael Fischer v. Mollard, CC BY 4.0)에서 옮겨 조와 음역을 바꿨습니다. https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047
 - npm 패키지   @modelcontextprotocol/sdk(MIT), zod(MIT), @xmldom/xmldom(MIT), mpg123-decoder(MIT, 안에 든 mpg123은 LGPL 2.1. WAV를 저장하는 서버에서만 쓴다)
 
 피아노 실연 88건반

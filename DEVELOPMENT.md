@@ -92,6 +92,12 @@
 
 자료마다 가락이 다른 장단은 한쪽을 골랐습니다. 타령의 둘째 기덕은 0부터 세어 8번 소박(국악사전), 취타는 12박(국악사전), 진양조는 24박을 한 장단으로 잡았습니다.
 
+### 들어 있는 곡
+
+| 자료 | 어디에 썼나 |
+|---|---|
+| 파헬벨 카논 P.37의 [Mutopia Project 악보](https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2047)(CC BY 4.0) | `examples/canon.mjs`. 바이올린 선율 열 변주와 저음을 옮겼습니다. 거문고 문현이 E♭이고 25현가야금 녹음이 가장 적게 옮겨지는 조라서 라장조를 반음 올렸습니다. 굿거리와 자진모리 가락은 새로 지었습니다 |
+
 ### 그림과 문양
 
 | 자료 | 어디에 썼나 |
@@ -549,10 +555,10 @@ npm test
 | `test/mcp.test.mjs` (1가지) | 새 stdio 연결의 버전과 도구 7개, 악보 변환, 음원 출처, WAV 길이, 두 탭의 멈춤 대상, 오선보 인식 요청 검사 |
 | `test/regression.test.mjs` (8가지) | 징 여운, 마지막 쉼, 주법 충돌, 긴 떨림, 여러 파트의 음 개수, 타법 변경, 화면 자동 종료, 긴 곡의 WAV 예약 |
 | `test/fusion.test.mjs` (14가지) | 두 음원 298개 디코딩과 중복 검사, 두 벌의 88건반 음높이, 패드와 비트, 반주와 한도, 음원 출처, 교대 경계와 합주 녹음 |
-| `test/expression.test.mjs` (8가지) | 호흡 곡선, 합주의 박, 빠른 줄의 여운, 거리와 잔향, 퓨전 표현, 다중 파트의 재생 누락 여부 |
+| `test/expression.test.mjs` (9가지) | 호흡 곡선, 합주의 박, 빠른 줄의 여운, 거리와 잔향, 퓨전 표현, 다중 파트의 재생 누락 여부, 파헬벨 캐논의 돌림 |
 | `test/import.test.mjs` (10가지) | 보표·이음줄·쉼·변속·반복·장단, 원음과 옥타브, JSON 왕복, MXL과 입력 형식 검사 |
 
-`npm test`는 `test/*.test.mjs`를 실행합니다. 공통 시험은 위 7개 파일의 64개입니다. 이 컴퓨터에만 있는 `*.local.test.mjs`도 실행 대상이므로 설치본마다 총수가 달라질 수 있습니다. 악보와 연주 표현 변경은 `node --test test/import.test.mjs test/expression.test.mjs test/mcp.test.mjs`로 빠르게 확인합니다. 공통 시험은 실제 WAV, 모의 재생 시계, SSE로 연결한 두 화면을 사용합니다. 사진 인식 모델은 따로 설치하지 않아도 됩니다.
+`npm test`는 `test/*.test.mjs`를 실행합니다. 공통 시험은 위 7개 파일의 65개입니다. 이 컴퓨터에만 있는 `*.local.test.mjs`도 실행 대상이므로 설치본마다 총수가 달라질 수 있습니다. 악보와 연주 표현 변경은 `node --test test/import.test.mjs test/expression.test.mjs test/mcp.test.mjs`로 빠르게 확인합니다. 공통 시험은 실제 WAV, 모의 재생 시계, SSE로 연결한 두 화면을 사용합니다. 사진 인식 모델은 따로 설치하지 않아도 됩니다.
 
 ### 2027년 1월 2일 검증 결과
 

@@ -133,3 +133,14 @@ test('긴 합주를 처음부터 끝까지 빠진 음 없이 제때 낸다', asy
   t.mock.timers.tick(60);
   assert.equal(engine.runs.size, 0);
 });
+
+test('파헬벨 캐논은 대금, 해금, 아쟁이 여덟 박 간격으로 같은 선율을 잇는다', async () => {
+  const s = await load('songs/pachelbel.json'), p = compile(s, M);
+  assert.equal(p.notice, undefined);
+  const line = (id, from) => s.parts.find(x => x.instrument === id).notes.filter(n => n.at >= from && n.at < from + 16).map(n => [n.at - from, n.pitch]);
+  const lead = line('daegeum', 16), low = line('ajaeng', 32).map(([at, m]) => [at, m + 12]);
+  assert.deepEqual(lead.map(([, m]) => m - 1), [78, 76, 74, 73, 71, 69, 71, 73, 74, 73, 71, 69, 67, 66, 67, 64]); // 원곡의 첫 두 변주(라장조)
+  assert.deepEqual(line('haegeum', 24), lead);
+  assert.deepEqual(low, lead);
+  assert.ok(p.events.every(e => !e.bend && Number.isFinite(e.gain + e.rate)));
+});
