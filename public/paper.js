@@ -37,6 +37,7 @@ export class Paper {
             const same = l0.filter(y => y.f === x.f).map(y => y.e.label);
             s.title = same.join(' + '); s.textContent = same.join('·'); s.setAttribute('aria-label', s.title);
           }
+          else if (x.e.kind === 'live') { s.textContent = '실연'; s.className = 'live'; s.title = [...new Set(l0.map(y => `${y.e.label} · ${y.e.who}`))].join(', '); } // 통째로 연주한 녹음은 음표로 풀어 적지 않는다
           else if (x.e.kind === 'perc') { const g = strokeSign(x.e.label); if (g) s.innerHTML = g; else s.textContent = x.e.label; s.title = x.e.label; }
           else { const m = Math.round(x.e.midi), chord = l0.filter(y => y.f === x.f).length > 1, extra = ORN[x.e.orn], t = TECH[x.e.tech]; s.textContent = hanja(m); s.title = [`${yulName(m)} ${flat(m)}`, t?.name, extra?.name, x.e.sway && (x.e.sway > 1 ? '깊은 농현' : '농현')].filter(Boolean).join(', ') + (chord ? ', 화음' : '');
             const sup = el('sup'); if (MARK[x.e.orn]) sup.innerHTML = svg(MARK[x.e.orn], 'mk'); else if (extra || t) sup.textContent = (extra ?? t).name[0]; else if (x.e.sway) sup.innerHTML = svg(MARK.sway, 'mk'); if (sup.childNodes.length) s.append(sup); }

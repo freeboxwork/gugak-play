@@ -1,0 +1,30 @@
+{
+  "title": "큰 마당",
+  "bpm": 140,
+  "space": "stage",
+  "beats_per_line": 4,
+  "tempo": [{ "at": 68, "bpm": 152, "over": 16 }, { "at": 84, "bpm": 160 }],
+  "parts": [
+    { "instrument": "live", "live": [
+      { "name": "쪼는 가락", "at": 10 },
+      { "name": "드렁갱이 1장", "at": 20, "beats": 64 },
+      { "name": "도깨끼", "at": 84 },
+      { "name": "드렁갱이 4장", "at": 94, "beats": 72 },
+      { "name": "맺음가락", "at": 166 }
+    ] },
+    { "instrument": "live", "live": [
+      { "name": "구음 2", "at": 0 },
+      { "name": "태평소 메나리 1", "at": 64 },
+      { "name": "태평소 시나위 1", "at": 106 },
+      { "name": "태평소 시나위 3", "at": 154, "beats": 12 }
+    ] },
+    { "instrument": "live", "live": [
+      { "name": "아쟁 민속악 1", "at": 32 },
+      { "name": "아쟁 민속악 2", "at": 48 },
+      { "name": "구음 1", "at": 82, "volume": 0.9 },
+      { "name": "아쟁 산조 2", "at": 138 },
+      { "name": "아쟁 산조 5", "at": 154, "volume": 0.85 }
+    ] },
+    { "instrument": "jing", "volume": 0.55, "notes": [{ "at": 0, "stroke": "징" }, { "at": 20, "stroke": "징", "velocity": 0.7 }, { "at": 94, "stroke": "징", "velocity": 0.7 }, { "at": 176, "stroke": "징" }] }
+  ]
+}

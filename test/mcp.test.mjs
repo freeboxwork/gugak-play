@@ -20,6 +20,10 @@ test('MCP로 악기를 고르고 연주한다', async t => {
   assert.equal(li.instruments.find(i => i.id === 'piano').keys, 88);
   assert.equal(li.instruments.find(i => i.id === 'drums').drum_map.length, 61);
   assert.equal(li.beats.length, 6); assert.match(li.sound_credit, /Sound/);
+  assert.equal(li.live.rhythms.length, 23); assert.equal(li.live.melodies.length, 37); assert.equal(li.live.songs.length, 15); assert.ok(li.live.songs.every(s => s.key && s.parts[0] === 0)); assert.ok(li.live.melodies.every(m => m.goes_with)); assert.equal(li.live.rhythms[0].bpm_range, '125~156');
+  const band = JSON.parse((await call(c, 'render_audio', { filename: 'mcp실연', bpm: 140, space: 'stage', parts: [{ instrument: 'live', live: [{ name: '드렁갱이 1장', beats: 24 }, { name: '아쟁 민속악 1', at: 8 }] }] }))[0]);
+  try { assert.equal(band.credit, li.live.credit); assert.ok(Math.abs(band.score_seconds - 24 * 60 / 140) < .01); } finally { await rm(band.file); }
+  const wrong = await call(c, 'render_audio', { filename: 'mcp실연', bpm: 100, parts: [{ instrument: 'live', live: { name: '드렁갱이 1장' } }] }); assert.ok(wrong[1]); assert.match(wrong[0], /125~156 BPM/);
   const score = { title: 'mcp시험', bpm: 90, parts: [{ instrument: 'haegeum', melody: 'D4:1 E4:1 G4:2~' }, { instrument: 'janggu', jangdan: { name: '굿거리', repeat: 1 } }] };
   let [m, bad] = await call(c, 'play_score', score); assert.ok(bad); assert.match(m, /열린 연주 화면이 없습니다/);
   [m, bad] = await call(c, 'play_score', { parts: [{ instrument: 'danso', melody: 'C1' }] }); assert.ok(bad); assert.match(m, /음역/);

@@ -1,15 +1,25 @@
 // Web Audio 샘플러
 import { durationOf, tail } from './score.js';
 import { lineAt } from './craft.js';
-import { align, impulse, OPEN, SPACES } from './dsp.js';
+import { align, impulse, OPEN, seatImpulse, seatSend, SPACES } from './dsp.js';
+import { seatOf } from './live.js';
 
 /** 소리 길을 만든다: 마른 소리 + 공간의 울림 -> 한계 장치. 화면 연주와 WAV 저장이 같이 쓴다. */
 function wire(c) {
   const bus = c.createGain(), wet = c.createGain(), rv = c.createConvolver(), lim = c.createDynamicsCompressor();
-  lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004; rv.normalize = false;
+  lim.threshold.value = -9; lim.ratio.value = 6; lim.attack.value = 0.004;
   bus.connect(lim); rv.connect(wet).connect(lim);
-  const space = id => { const s = SPACES[id] ?? SPACES.none; wet.gain.value = s.wet; if (s.wet) { const ir = impulse(s, c.sampleRate), b = c.createBuffer(2, ir[0].length, c.sampleRate); ir.forEach((x, k) => b.copyToChannel(x, k)); rv.buffer = b; } };
-  return { bus, rv, out: lim, space };
+  const seats = new Map(); let stage = false;
+  const stereo = (node, ir) => { const b = c.createBuffer(2, ir[0].length, c.sampleRate); ir.forEach((x, k) => b.copyToChannel(x, k)); node.normalize = false; node.buffer = b; };
+  /** 무대에서는 악기마다 제자리에서 울린다. 다른 공간에서는 null */
+  const seat = e => {
+    if (!stage) return null;
+    const at = seatOf(e), key = at.join();
+    if (!seats.has(key)) { const node = c.createConvolver(); stereo(node, seatImpulse(at, c.sampleRate)); node.connect(bus); seats.set(key, { node, send: seatSend(at) }); }
+    return seats.get(key);
+  };
+  const space = id => { const s = SPACES[id] ?? SPACES.none; stage = !!s.seats; wet.gain.value = s.wet; if (s.wet) { stereo(rv, impulse(s, c.sampleRate)); } };
+  return { bus, rv, out: lim, space, seat };
 }
 
 /** 녹음 한 도막. d가 없으면 손을 뗄 때까지(또는 녹음 끝까지) 이어진다. offset은 녹음의 어디서부터 쓸지, was는 이어 받을 앞 도막, env는 음 안에서 세기가 움직이는 꺾은선이다.
@@ -23,10 +33,11 @@ function sing(c, w, buf, e, when, was) {
   let node = s;
   if (e.tone < OPEN) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = e.tone; f.Q.value = -3.0103; node = node.connect(f); }
   if (e.shelf) { const f = c.createBiquadFilter(); f.type = 'highshelf'; f.frequency.value = 2600; f.gain.value = e.shelf; node = node.connect(f); }
-  node.connect(g).connect(p).connect(w.bus);
   // 거리마다 직접음과 잔향의 비율만 달리하고 한 공간의 잔향기를 공유한다.
-  if (e.send === undefined) p.connect(w.rv);
-  else { const send = c.createGain(); send.gain.value = e.send; p.connect(send).connect(w.rv); }
+  const seat = w.seat(e), amount = seat ? seat.send * (e.send ?? 1) : e.send, from = seat ? g : p;
+  node.connect(g); if (seat) g.connect(seat.node); else g.connect(p).connect(w.bus);
+  if (amount === undefined) from.connect(w.rv);
+  else { const send = c.createGain(); send.gain.value = amount; from.connect(send).connect(w.rv); }
   s.start(when, e.offset ?? 0);
   const end = x => { try { s.stop(x); } catch {} };
   const v = {
@@ -97,16 +108,16 @@ export class Engine {
   }
   has(files) { return files.every(f => this.buf.get(f)?.done); }
   /** 이 파일들과 지금 연주 중인 곡의 음원만 남기고 메모리에서 내린다 */
-  keep(files) { const k = new Set(files); for (const r of this.runs.values()) for (const e of [...r.piece.events, ...r.next?.events ?? []]) k.add(e.file); for (const f of this.buf.keys()) if (!k.has(f)) this.buf.delete(f); }
+  keep(files) { const k = new Set(files); for (const r of this.runs.values()) for (const f of [...r.files ?? [], ...[...r.piece.events, ...r.next?.events ?? []].map(e => e.file)]) k.add(f); for (const f of this.buf.keys()) if (!k.has(f)) this.buf.delete(f); }
   voice(e, when = this.ctx.currentTime, was) {
     const b = this.buf.get(e.file)?.done; if (!b) return null;
     const v = sing(this.ctx, this.w, b, e, when, was); this.live.add(v); v.ended = () => this.live.delete(v); return v;
   }
   /** 컴파일된 악보 재생. 0.5초 앞까지만 미리 예약해 긴 곡도 가볍게 돈다.
-   *  slot이 다르면 함께 울린다(장단을 깔고 곡을 얹는 식). loop면 piece.cycle초마다 되풀이하고, 도는 동안 swap으로 가락을 바꿀 수 있다. */
-  async play(piece, { slot = 'song', loop = false, onNote, onStart, onEnd, volume = 1, preload = [] } = {}) {
+   *  slot이 다르면 함께 울린다(장단을 깔고 곡을 얹는 식). loop면 piece.cycle초마다 되풀이하고, 도는 동안 run.next로 가락을 바꿀 수 있다. turn은 되풀이할 때마다 다음에 울릴 묶음을 새로 준다. */
+  async play(piece, { slot = 'song', loop = false, onNote, onStart, onEnd, turn, volume = 1, preload = [] } = {}) {
     this.stop(slot); const run = { volume, piece, voices: new Set(), timers: new Set(), last: new Map() }; this.runs.set(slot, run);
-    const files = new Set([...preload, ...piece.events.map(e => e.file)]);
+    const files = run.files = new Set([...preload, ...piece.events.map(e => e.file)]);
     try { await Promise.all([...files].map(f => this.load(f))); }
     catch (err) { if (this.runs.get(slot) === run) this.stop(slot); throw err; }
     if (this.runs.get(slot) !== run) return false;
@@ -115,7 +126,10 @@ export class Engine {
     const tick = () => {
       const now = this.ctx.currentTime;
       for (;;) {
-        if (i >= run.piece.events.length) { if (!loop) break; i = 0; run.t0 += run.piece.cycle; run.piece = run.next ?? run.piece; run.next = null; if (!run.piece.events.length) break; }
+        if (i >= run.piece.events.length) {
+          if (!loop || run.t0 + run.piece.cycle >= now + 0.5) break; // 다음 묶음은 시작하기 직전에 정해, 그사이 바꾼 것을 담는다
+          i = 0; run.t0 += run.was = run.piece.cycle; run.piece = run.next ?? turn?.() ?? run.piece; run.next = null; if (!run.piece.events.length) break;
+        }
         const e = run.piece.events[i], at = run.t0 + e.t; if (at >= now + 0.5) break; i++;
         const v = this.voice({ ...e, gain: e.gain * run.volume }, Math.max(at, now), run.last.get(e.part)); if (v) { run.last.set(e.part, v); run.voices.add(v); const end = v.ended; v.ended = () => { end(); run.voices.delete(v); }; }
         if (onNote) { const id = setTimeout(() => { run.timers.delete(id); onNote(e, run); }, Math.max(0, (at - now) * 1000)); run.timers.add(id); }

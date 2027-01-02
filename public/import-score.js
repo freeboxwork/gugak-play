@@ -12,10 +12,11 @@ const label = x => String(x ?? '').trim().slice(0, 80);
 const tooMany = () => new Error(`악보를 나누어 주세요. 음표는 ${LIMITS.events}개까지 연주합니다.`);
 
 function fromJSON(raw, manifest) {
-  const warnings = [], tracks = [];
+  const warnings = [], tracks = [], live = [];
   if (!Array.isArray(raw?.parts) || !raw.parts.length || raw.parts.length > 64) throw new Error('국악 연주대 JSON 악보에는 1~64개 parts가 필요합니다.');
   let total = 0;
   for (const [i, part] of raw.parts.entries()) {
+    if (part?.live) { live.push({ instrument: 'live', ...picked(part, ['live', 'volume', 'pan', 'distance']) }); continue; } // 통째로 연주한 녹음은 고칠 음표가 없어 그대로 넘긴다
     const inst = instrumentsOf(manifest).find(x => x.id === part?.instrument || x.name === part?.instrument || (part?.instrument === 'drum' && x.id === 'drums'));
     if (!inst) throw new Error(`${i + 1}번째 파트의 악기 이름을 확인해 주세요.`);
     if (inst.id === 'drums') { warnings.push('드럼은 국악 편성에서 제외했습니다.'); continue; }
@@ -52,8 +53,9 @@ function fromJSON(raw, manifest) {
     const instrument = inst.id === 'piano' ? 'gayageum25' : inst.id;
     tracks.push({ name: label(part.name) || `${i + 1}. ${inst.name}`, instrument, perc, notes, length, jangdan, settings: picked(part, ['pan', 'volume', 'distance']) });
   }
-  if (!tracks.length) throw new Error('국악기로 옮길 선율이나 국악 타악기 파트가 없습니다.');
-  return { tracks, title: label(raw.title), beats: raw.beats_per_line ?? 4, bpm: raw.bpm ?? 80, tempo: raw.tempo ?? [], warnings,
+  if (!tracks.length && !live.length) throw new Error('국악기로 옮길 선율이나 국악 타악기 파트가 없습니다.');
+  if (live.length) warnings.push('실연 녹음은 악보에 적힌 그대로 연주합니다. 음표는 고칠 수 없습니다.');
+  return { tracks, live, title: label(raw.title), beats: raw.beats_per_line ?? 4, bpm: raw.bpm ?? 80, tempo: raw.tempo ?? [], warnings,
     options: picked(raw, ['expression', 'mode', 'tonic', 'auto', 'space', 'humanize', 'rhythm']) };
 }
 
@@ -156,6 +158,7 @@ export function arrangeScore(source, manifest, choices = {}) {
     if (track.jangdan) part.jangdan = track.jangdan;
     parts.push(part);
   }
+  parts.push(...source.live ?? []);
   if (!parts.length) throw new Error('연주할 파트를 하나 이상 선택해 주세요.');
   if (secAt(line, length) > LIMITS.seconds + 1e-8) throw new Error(`연주가 ${LIMITS.seconds}초를 넘습니다. 악보를 나누어 주세요.`);
   if (choices.jangdan) {

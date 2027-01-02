@@ -37,7 +37,7 @@ export function recording(take, now, bpm, jang) {
       e.d = Math.min(e.d, left);
       if (e.span != null) e.span = Math.min(e.span, left);
       if (e.db != null) e.db = Math.min(e.db, left * bpm / 60);
-      if (e.kind === 'perc' || e.kind === 'pluck') e.cut = Math.min(e.cut ?? Infinity, left);
+      if (e.kind === 'perc' || e.kind === 'pluck' || e.kind === 'live') e.cut = Math.min(e.cut ?? Infinity, left);
     }
     Object.assign(piece, { title: `${backing.title} · 내 연주 ${count}음`, group: backing.group, space: backing.space });
     if (!stopped) piece.seconds = Math.max(backing.seconds, ...manual.map(n => n.t + (n.d ?? 0)));
@@ -45,5 +45,5 @@ export function recording(take, now, bpm, jang) {
   // 다시 들을 때 녹음 당시의 음원 표시와 건반·패드가 일치해야 한다.
   const sample = events.find(e => e.inst === 'piano' || e.inst === 'drums');
   if (sample) piece.sample_bank = sample.file.startsWith('fusion/') ? 'sound' : 'acoustic';
-  return { piece, count, jd: take.jd ?? (take.beat ? jang : null) };
+  return { piece, count, jd: take.jd ?? (take.beat && !jang.live ? jang : null) };
 }

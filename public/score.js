@@ -3,6 +3,7 @@ import { breath, customary, ending, findCraft, gapOf, humanizer, MODES, nearest,
 import { brightness, random, SPACES } from './dsp.js';
 import { phrasing, seat } from './expression.js';
 import { bankOf, chordNotes, drumNotes, drumOf, instrumentsOf, isHat, samplesOf } from './fusion.js';
+import { perform } from './live.js';
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const YUL = ['황', '대', '태', '협', '고', '중', '유', '임', '이', '남', '무', '응']; // 황종 = E♭
@@ -139,7 +140,40 @@ export function compile(score, manifest) {
   const all = instrumentsOf(manifest), bank = bankOf(score.sample_bank), rhythm = score.rhythm ?? 'both';
   if (!['janggu', 'drums', 'alternate', 'both', 'none'].includes(rhythm)) throw new Error('rhythm은 janggu, drums, alternate, both, none 중에서 고르세요.');
   if (rhythm === 'alternate' && !Number.isInteger(bar)) throw new Error('교대할 때 beats_per_line은 정수여야 합니다.');
+  // 실연: 음표로 잇지 않고 연주자가 통째로 친 가락을 박에 맞춰 놓는다.
+  const sec = b => secAt(line, b), steady = (a, z) => !line.some(([b]) => b > a + 1e-6 && b < z - 1e-6);
+  const live = (part, pi) => {
+    const where = `${pi + 1}번째 파트(실연)`, vol = num(part.volume, 1, 0, 2, `${where} volume`), pan = num(part.pan, undefined, -1, 1, `${where} pan`), distance = num(part.distance, undefined, 0, 1, `${where} distance`);
+    if (part.instrument !== undefined && part.instrument !== 'live') throw new Error(`${where}: live를 쓰는 파트의 instrument는 "live"로 적어 주세요`);
+    if (['melody', 'notes', 'jangdan', 'beat', 'chords'].some(k => part[k])) throw new Error(`${where}: live는 melody, notes, jangdan과 다른 파트에 적어 주세요`);
+    const items = [part.live].flat();
+    if (!items.length) throw new Error(`${where}: live에 실연 이름을 하나 이상 적어 주세요`);
+    items.forEach((item, i) => {
+      const w = `${where} ${i + 1}번째 실연`, at = num(item?.at, 0, 0, 1e5, `${w} at`);
+      if (!item?.name) throw new Error(`${w}: name이 필요합니다`);
+      if (item.only !== undefined && (!Array.isArray(item.only) || !item.only.length)) throw new Error(`${w}: only에는 악기 이름을 목록으로 적어 주세요`);
+      extend(at);
+      let laid;
+      try {
+        laid = perform({ name: item.name, at, only: item.only, beats: num(item.beats, undefined, .25, 4000, 'beats'), from: num(item.from, 0, 0, 4000, 'from'), volume: num(item.volume, 1, 0, 2, 'volume') * vol }, sec, steady);
+      } catch (x) { throw new Error(`${w}: ${x.message}`); }
+      extend(at + laid.beats);
+      if ((count += laid.events.filter(e => e.main).length) > LIMITS.events) throw new Error(`음이 너무 많습니다 (최대 ${LIMITS.events}개)`);
+      if (Math.abs(laid.shift ?? 0) > .3) bent = { name: laid.x.name, by: laid.shift };
+      for (const e of laid.events) {
+        if (e.t < 0) { e.offset = (e.offset ?? 0) - e.t * e.rate; e.d += e.t; if (e.cut) e.cut += e.t; e.t = 0; } // 곡의 맨 처음에는 채를 드는 소리를 덜어 낸다
+        if (pan !== undefined) { e.pan = pan; e.spread = false; }
+        if (distance !== undefined) { const far = seat({ id: e.inst, kind: 'perc' }, distance, expression); e.gain *= far.gain; e.shelf += far.shelf; e.send = far.send; }
+        append({ ...e, part: pi });
+      }
+    });
+  };
+  let bent = null;
   score.parts.forEach((part, pi) => {
+    if (part.live || part.instrument === 'live') {
+      if (!part.live) throw new Error(`${pi + 1}번째 파트: instrument가 "live"이면 live에 실연 이름을 적어 주세요. 예: { "name": "드렁갱이 1장", "beats": 64 }`);
+      return live(part, pi);
+    }
     const id = part.instrument === 'drum' ? 'drums' : part.instrument;
     const inst = all.find(i => i.id === id || i.name === id);
     if (!inst) throw new Error(`모르는 악기입니다: "${id}". 가능: ${all.map(i => `${i.id}(${i.name})`).join(', ')}`);
@@ -168,7 +202,7 @@ export function compile(score, manifest) {
     count += notes.length;
     if (count > LIMITS.events) throw new Error(`음이 너무 많습니다 (최대 ${LIMITS.events}개)`);
     extend(beats);
-    const sec = b => secAt(line, b), breaks = new Set(expression ? notes.filter(rests) : []);
+    const breaks = new Set(expression ? notes.filter(rests) : []);
     const [lo, hi] = inst.kind === 'perc' ? [] : rangeOf(inst), blown = inst.kind === 'wind' || inst.kind === 'bow', links = inst.kind === 'perc' || inst.fusion ? new Map() : chain(notes, inst.kind === 'wind' && BREATH, sec), yields = new Map(), r = random(1009 + pi * 31);
     for (const [n, k] of links) {
       if (k.rest) { links.delete(n); breaks.add(k.prev); } else k.cut = isCut(n);
@@ -217,11 +251,12 @@ export function compile(score, manifest) {
       for (const seg of x.list) emit({ ...e, ...seg, t: e.t + seg.at });
     });
   });
+  if (bent && ev.some(e => e.kind !== 'perc' && e.kind !== 'live')) say(`${bent.name}: 빠르기에 맞추면서 음높이가 ${Math.abs(bent.by).toFixed(1)}반음 ${bent.by > 0 ? '올라' : '내려'}갔습니다. 다른 선율과 함께 쓸 때는 녹음한 빠르기에 가깝게 맞춰 주세요`);
   // 직접 입력한 음과 반복 반주에 같은 기준을 적용한다. 템포가 변해도 2마디 경계는 박으로 계산한다.
   if (rhythm !== 'both') {
     const period = 2 * (bar || 4);
     const selected = ev.filter(e => {
-      if (e.inst !== 'janggu' && e.inst !== 'drums') return true;
+      if (e.kind === 'live' || (e.inst !== 'janggu' && e.inst !== 'drums')) return true;
       if (rhythm !== 'alternate') return e.inst === rhythm;
       const turn = Math.floor(e.b / period);
       if (e.inst !== (turn % 2 ? 'drums' : 'janggu')) return false;
@@ -298,7 +333,7 @@ export function closing(inst, midi, orn, vel) {
 const available = e => Math.max(0, e.len - (e.offset ?? 0)) / (e.rate ?? 1);
 /** 소리가 실제로 이어지는 시간과 끝맺음. 브라우저와 렌더러가 같은 규칙을 쓴다. */
 export function tail(e) {
-  if (e.kind === 'perc') return { hold: Math.min(available(e), e.cut ?? Infinity), fade: e.fade ?? 0.02 };
+  if (e.kind === 'perc' || e.kind === 'live') return { hold: Math.min(available(e), e.cut ?? Infinity), fade: e.fade ?? 0.02 };
   if (e.kind === 'keys') return { hold: e.d, fade: 0.18 };
   if (e.kind === 'pluck') {
     const amount = e.damp ?? 0, hold = e.d + .5 - .43 * amount, fade = .9 - .68 * amount;

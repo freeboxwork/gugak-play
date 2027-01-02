@@ -8,13 +8,14 @@ import { GUIDE, HINT, MUNYANG } from './words.js';
 import { DRUMS, PIANO, credits, instrumentsOf, isHat } from './fusion.js';
 import { mountFusion } from './fusion-editor.js';
 import { recording } from './recording.js';
+import { findLive, isSong, perform, phrasesFor, playerName, playersOf, rangeOfLive, SETS as LIVE } from './live.js';
 import { mountImport } from './import-editor.js';
 
 const $ = s => document.querySelector(s), clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const M = await fetch('instruments.json').then(r => r.json()), by = Object.fromEntries(instrumentsOf(M).map(i => [i.id, i]));
 const TABS = [...M.instruments.filter(i => i.kind !== 'perc'), { id: 'perc', name: '타악기', kind: 'perc' }, PIANO, DRUMS];
 const SONGS = [
-  ['arirang', '아리랑'], ['pachelbel', '파헬벨 캐논 · 국악 네 마당'],
+  ['arirang', '아리랑'], ['paldo', '팔도 아리랑 · 민요 합주'], ['keunmadang', '큰 마당 · 실연 합주'], ['pachelbel', '파헬벨 캐논 · 국악 네 마당'],
   ['fusion-janggu', '별빛 마루 · 장구'], ['fusion-drums', '별빛 마루 · 드럼'], ['fusion', '별빛 마루 · 교대'],
   ['kkotbaram', '꽃바람 타고'], ['sanjo', '마루 끝 달빛'], ['sinmyeong', '신명'], ['hwanseung', '갈아타는 길'], ['hwanseung-short', '갈아타는 길 (8초)'],
 ];
@@ -268,7 +269,61 @@ $('#midi').onclick = async () => {
 
 // ---- 장단 짜기 --------------------------------------------------------------
 const ORDER = ['', '덩', '쿵', '덕', '기덕', '더러러러', '더']; let jang = null, marks = [];
-function loadJangdan() { const j = JANGDAN[$('#jd').value]; jang = { ...j, hits: j.hits.map(h => [...h]) }; $('#bpm').value = j.bpm; $('#jreset').hidden = true; drawGrid(); beatLabel(); }
+function loadJangdan() {
+  const id = $('#jd').value, live = id.startsWith('live:') && findLive(id.slice(5)), j = live || JANGDAN[id];
+  jang = live ? { name: live.name, live, len: live.bar, unit: 1, hits: [] } : { ...j, hits: j.hits.map(h => [...h]) };
+  [jang.low, jang.high] = live ? [live, ...phrasesFor(live).filter(p => !p.free)].map(rangeOfLive).reduce((a, b) => [Math.max(a[0], b[0]), Math.min(a[1], b[1])]) : [20, 400];
+  Object.assign($('#bpm'), { min: jang.low, max: jang.high, value: Math.round(j.bpm) }); $('#jreset').hidden = true;
+  Object.assign(band, { at: 0, rest: new Set(), cue: [] });
+  live ? drawBand() : drawGrid(); beatLabel();
+}
+// ---- 함께 친 실연: 연주자들이 통째로 친 녹음을 한 마디씩 이어 튼다 ----------------------
+const band = { at: 0, rest: new Set(), cue: [], yard: null }; // at = 다음에 틀 박, rest = 쉬는 악기, cue = 다음 마디에 얹을 가락, yard = 실연을 고르기 전의 울림
+const sources = x => [...new Set(x.clips ? x.clips.map(c => c[3]) : [x.file])];
+function drawBand() {
+  const set = jang.live, row = (title, list, press) => {
+    const box = el('div', 'chips'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', title);
+    box.append(...list.map(([id, name, on]) => { const b = el('button', '', name); b.type = 'button'; b.dataset.id = id; if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = () => press(id, b); return b; }));
+    return [el('h2', '', title), box];
+  };
+  const ticks = el('div', 'line ticks'); marks = Array.from({ length: jang.len }, () => el('i')); ticks.append(...marks); ticks.setAttribute('aria-hidden', 'true');
+  const box = el('div', 'band'), songs = phrasesFor(set);
+  box.append(...row(isSong(set) ? '함께 연주하는 악기' : '함께 치는 악기', playersOf(set).map(p => [p, playerName(p), true]), (p, b) => {
+    const off = !band.rest.has(p); if (off) band.rest.add(p); else band.rest.delete(p); b.setAttribute('aria-pressed', !off);
+    say(`${playerName(p)}: 다음 마디부터 ${off ? '쉽니다' : isSong(set) ? '다시 연주합니다' : '다시 칩니다'}.`);
+  }));
+  if (songs.length) { // 이름이 같은 가락은 한 번만 적고 번호 단추로 고른다
+    const [head, list] = row('얹을 가락', songs.map(p => [p.id, p.name]), (id, b) => cuePhrase(findLive(id), b).catch(fail)), groups = new Map();
+    for (const b of [...list.children]) { const [, name, no] = b.textContent.match(/^(.*) (\d+)$/); if (!groups.has(name)) groups.set(name, el('span', 'tunes', name)); b.setAttribute('aria-label', b.textContent); b.textContent = no; groups.get(name).append(b); }
+    list.append(...groups.values()); box.append(head, list);
+  }
+  $('#grid').replaceChildren(ticks, box);
+}
+async function cuePhrase(p, b) {
+  if (!eng.ready && !(await eng.unlock())) return; gate();
+  const old = band.cue.findIndex(x => x.p === p); if (old >= 0) { band.cue.splice(old, 1); b.classList.remove('wait'); return; }
+  band.cue.push({ p, b }); b.classList.add('wait'); say(`${p.name}: 다음 마디 첫 박에 들어갑니다.`);
+  eng.runs.get('jd')?.files.add(p.file); eng.load(p.file).catch(lost);
+  if (!eng.runs.has('jd')) await beatOn();
+}
+/** 다음 한 마디. 받지 못한 녹음은 기다리지 않고 그다음 마디에서 들어온다 */
+function bandPiece() {
+  const set = jang.live, b = bpm(), sec = x => x * 60 / b, only = playersOf(set).filter(p => !band.rest.has(p)), events = only.length ? perform({ name: set.id, from: band.at, beats: set.bar, only }, sec).events : [];
+  band.cue = band.cue.filter(c => {
+    if (eng.runs.has('jd') && !eng.has([c.p.file])) return true;
+    events.push(...perform({ name: c.p.id }, sec).events.map(e => ({ ...e, button: c.b }))); return false;
+  });
+  band.at = (band.at + set.bar) % set.beats;
+  return { title: set.name, bpm: b, cycle: sec(set.bar), events: events.sort((x, y) => x.t - y.t) };
+}
+/** 얹은 가락이 울리는 동안 단추를 켠다 */
+function sing(e) { const b = e.button; if (!b) return; b.classList.remove('wait'); b.classList.add('now'); clearTimeout(b.off); b.off = setTimeout(() => b.classList.remove('now'), e.d * 1000); }
+/** 실연은 무대 울림에서 제맛이 난다. 처음 고를 때 바꿔 주고, 장단으로 돌아오면 되돌린다 */
+function yard(live) {
+  const set = id => { $('#space').value = id; eng.space(id); };
+  if (live && $('#space').value !== 'stage') { band.yard = $('#space').value; set('stage'); }
+  else if (!live && band.yard) { if ($('#space').value === 'stage') set(band.yard); band.yard = null; }
+}
 function drawGrid() {
   marks = []; const long = jang.len / jang.unit > 14, rows = [], beats = beatsOf(jang); let p = 0; // 진양조처럼 긴 장단은 각마다 줄을 바꾼다
   beats.forEach((n, b) => {
@@ -279,28 +334,29 @@ function drawGrid() {
 }
 function cell(c, at) { const h = jang.hits.filter(h => Math.floor(h[0]) === at), t = h.map(x => x[1]).join(''); c.textContent = t; c.className = `${h.length ? 'set' : ''}${t.length > 1 ? ' long' : ''}`; c.setAttribute('aria-label', `${at + 1}번째 소박 ${t || '비어 있음'}`); }
 function preview(name) { if (!name || eng.runs.has('jd') || $('#jplay').disabled || !eng.ready) return; const s = by.janggu.samples.find(s => s.name === name); eng.load(s.file).then(() => eng.voice({ file: s.file, gain: 0.7, tone: 2e4 })); }
-const loopPiece = () => { const u = jang.unit, one = compile({ title: jang.name, bpm: bpm(), humanize: 0.5, parts: [{ instrument: 'janggu', jangdan: { pattern: jang, repeat: 1 } }, ...['kkwaenggwari', 'jing'].filter(k => jang[k]).map(k => ({ instrument: k, volume: k === 'jing' ? 0.5 : 0.4, jangdan: { pattern: jang, repeat: 1 } }))].filter(p => p.instrument !== 'janggu' || jang.hits.length) }, M); return { ...one, cycle: jang.len / u * 60 / bpm() }; };
-const bpm = () => { const b = clamp(Math.round(num('#bpm')) || 80, 20, 400); return b; };
-function swap() { const r = eng.runs.get('jd'); if (!r) return; if (!jang.hits.length) return beatOff(); r.next = loopPiece(); }
-const beatLabel = () => { const on = eng.runs.has('jd'); $('#jplay').textContent = `${jang.name} ${on ? '멈춤' : '치기'}`; $('#jplay').classList.toggle('on', on); };
+const loopPiece = () => { if (jang.live) return bandPiece(); const u = jang.unit, one = compile({ title: jang.name, bpm: bpm(), humanize: 0.5, parts: [{ instrument: 'janggu', jangdan: { pattern: jang, repeat: 1 } }, ...['kkwaenggwari', 'jing'].filter(k => jang[k]).map(k => ({ instrument: k, volume: k === 'jing' ? 0.5 : 0.4, jangdan: { pattern: jang, repeat: 1 } }))].filter(p => p.instrument !== 'janggu' || jang.hits.length) }, M); return { ...one, cycle: jang.len / u * 60 / bpm() }; };
+const bpm = () => clamp(Math.round(num('#bpm')) || 80, jang.low, jang.high);
+function swap() { const r = eng.runs.get('jd'); if (!r || jang.live) return; if (!jang.hits.length) return beatOff(); r.next = loopPiece(); }
+const beatLabel = () => { const on = eng.runs.has('jd'); $('#jplay').textContent = `${jang.name} ${on ? '멈춤' : jang.live && isSong(jang.live) ? '연주' : '치기'}`; $('#jplay').classList.toggle('on', on); };
 const mark = i => { marks.forEach((m, k) => m.classList.toggle('now', k === i)); };
 async function beatOn() {
   if (!eng.ready && !(await eng.unlock())) return; gate();
-  if (!jang.hits.length) return say('장단이 비어 있습니다. 장단 칸을 눌러 장구 소리를 넣어 주세요.');
+  if (!jang.live && !jang.hits.length) return say('장단이 비어 있습니다. 장단 칸을 눌러 장구 소리를 넣어 주세요.');
   // 다음 장단에 어떤 타법으로 바꿔도 바로 소리가 나도록 여섯 가지를 다 받는다.
-  const ok = eng.play(loopPiece(), { slot: 'jd', loop: true, volume: num('#jvol'), onNote: light, preload: by.janggu.samples.map(s => s.file) });
-  beatLabel(); try { if (await ok) follow(); } finally { beatLabel(); }
+  const live = jang.live; band.at = 0;
+  const ok = eng.play(loopPiece(), { slot: 'jd', loop: true, volume: num('#jvol'), ...(live ? { onNote: sing, turn: bandPiece } : { onNote: light, preload: by.janggu.samples.map(s => s.file) }) });
+  beatLabel(); try { if (await ok) { follow(); if (live) for (const f of sources(live)) { eng.runs.get('jd')?.files.add(f); eng.load(f).catch(lost); } } } finally { beatLabel(); }
 }
-function beatOff() { eng.stop('jd'); beatLabel(); mark(-1); }
+function beatOff() { eng.stop('jd'); beatLabel(); mark(-1); band.cue = []; for (const b of document.querySelectorAll('.band button')) { clearTimeout(b.off); b.classList.remove('wait', 'now'); } }
 $('#jplay').onclick = () => (eng.runs.has('jd') ? beatOff() : beatOn().catch(fail));
-$('#jd').onchange = () => { const on = eng.runs.has('jd'); beatOff(); loadJangdan(); remember(); if (on) beatOn().catch(fail); };
+$('#jd').onchange = () => { const on = eng.runs.has('jd'); beatOff(); loadJangdan(); yard(jang.live); if (jang.live) say(`${jang.live.about}. ${phrasesFor(jang.live).length ? '악기를 빼거나 가락을 얹어 보세요' : '악기를 하나씩 빼며 들어 보세요'}.`); remember(); if (on) beatOn().catch(fail); };
 $('#jreset').onclick = () => { loadJangdan(); swap(); };
 $('#bpm').onchange = () => { $('#bpm').value = bpm(); swap(); };
 $('#jvol').oninput = () => { const r = eng.runs.get('jd'); if (r) r.volume = num('#jvol'); remember(); };
 
 // ---- 곡, 정간보, 녹음 --------------------------------------------------------
 function light(e) {
-  if (e.main === false) return;
+  if (e.main === false || e.kind === 'live') return;
   const i = by[e.inst];
   if (!i || (i.kind === 'perc' && !i.fusion ? S.cur.id !== 'perc' : S.cur !== i)) return;
   const s = stage.nearestTo(i, e.midi, e.file); if (!s) return;
@@ -309,11 +365,11 @@ function light(e) {
   if (long) { clearTimeout(s.off); s.off = setTimeout(() => stage.rest(s), Math.min(e.span ?? e.d, i === PIANO ? e.len : Infinity) * 1000 - 30); }
 }
 /** 곡의 중심 가락: 음이 웬만큼 많은 파트 가운데 관악기와 해금을 먼저 보고, 없으면 음이 가장 많은 파트 */
-const leadOf = piece => { const n = new Map(); for (const e of piece.events) if (e.kind !== 'perc' && e.main) { if (!n.has(e.part)) n.set(e.part, { e, at: new Set() }); n.get(e.part).at.add(e.t.toFixed(1)); } const c = [...n.values()].sort((a, b) => b.at.size - a.at.size); return (c.find(x => (x.e.kind === 'wind' || x.e.inst === 'haegeum') && x.at.size > c[0].at.size * 0.3) ?? c[0])?.e ?? piece.events[0]; };
+const leadOf = piece => { const n = new Map(); for (const e of piece.events) if (e.kind !== 'perc' && e.kind !== 'live' && e.main) { if (!n.has(e.part)) n.set(e.part, { e, at: new Set() }); n.get(e.part).at.add(e.t.toFixed(1)); } const c = [...n.values()].sort((a, b) => b.at.size - a.at.size); return (c.find(x => (x.e.kind === 'wind' || x.e.inst === 'haegeum') && x.at.size > c[0].at.size * 0.3) ?? c[0])?.e ?? piece.events[0]; };
 /** 정간보에 올린다. jd = 함께 적을 장단 */
 function lay(piece, group, jd) {
   $('#expression').disabled = playing || ['take', 'arranged', 'imported'].includes($('#tune').value);
-  const parts = [...new Map(piece.events.map(e => [e.part, e])).values()]; sheet = { piece, group, jd }; options($('#part'), parts.map(e => [e.part, by[e.inst].name + (parts.filter(x => x.inst === e.inst).length > 1 ? ` ${e.part + 1}` : '')]));
+  const parts = [...new Map(piece.events.map(e => [e.part, e])).values()]; sheet = { piece, group, jd }; const nameOf = e => { if (e.kind !== 'live') return by[e.inst].name; const who = [...new Set(piece.events.filter(x => x.part === e.part).map(x => x.who))]; return `실연 ${who.slice(0, 2).join('·')}${who.length > 2 ? ' 외' : ''}`; }; options($('#part'), parts.map(e => [e.part, nameOf(e) + (parts.filter(x => nameOf(x) === nameOf(e)).length > 1 ? ` ${e.part + 1}` : '')]));
   $('#part').value = leadOf(piece).part; redraw(); $('#save').disabled = false;
   const source = credits(piece, M);
   $('#song-credits').textContent = source.includes(M.credit) ? source.replace(M.credit, M.credit + '\n' + M.creditUrl) : source;
@@ -328,7 +384,7 @@ function follow() {
     const t = r?.t0 !== undefined ? now - r.t0 : null;
     paper.follow(t);
     if (fusion.running) fusion.progress(t ?? -1);
-    if (j) mark(Math.floor(Math.max(0, now - j.t0) * bpm() / 60 * jang.unit) % jang.len);
+    if (j?.t0 !== undefined) mark(Math.floor(Math.max(0, now < j.t0 && j.was ? now - j.t0 + j.was : now - j.t0) * j.piece.bpm / 60 * jang.unit) % jang.len);
     if (r || j) raf = requestAnimationFrame(go);
   };
   go();
@@ -362,7 +418,7 @@ const tune = async () => {
 };
 /** 곡의 음계에 맞춰 짚는 자리를 바꾼다. 음계를 벗어난 음이 있으면 열두 음을 모두 펼친다 */
 function tuneStage(piece, part) {
-  const k = piece.mode ?? mode(), t = piece.mode ? piece.tonic : tonic(), fits = piece.events.every(e => e.part !== part || !e.main || e.kind === 'perc' || inMode(e.midi, k, t)); $('#scale').value = fits ? k : 'all'; if (fits) $('#tonic').value = ((t % 12) + 12) % 12;
+  const k = piece.mode ?? mode(), t = piece.mode ? piece.tonic : tonic(), fits = piece.events.every(e => e.part !== part || !e.main || e.kind === 'perc' || e.kind === 'live' || inMode(e.midi, k, t)); $('#scale').value = fits ? k : 'all'; if (fits) $('#tonic').value = ((t % 12) + 12) % 12;
 }
 async function start(piece, label, group, jd, { mix = false, record = false, ai = false, fromFile = false } = {}) {
   if (!eng.ready && !(await eng.unlock())) return false;
@@ -545,7 +601,7 @@ function link() {
 }
 
 // ---- 처음 차리기 ------------------------------------------------------------
-options($('#space'), Object.entries(SPACES).map(([k, v]) => [k, v.name])); options($('#scale'), Object.entries(MODES).map(([k, v]) => [k, v.name])); options($('#jd'), Object.entries(JANGDAN).map(([k, v]) => [k, v.name])); options($('#tune'), SONGS);
+options($('#space'), Object.entries(SPACES).map(([k, v]) => [k, v.name])); options($('#scale'), Object.entries(MODES).map(([k, v]) => [k, v.name])); $('#jd').replaceChildren(...[...[['민요 합주', isSong], ['함께 친 실연', s => !isSong(s) && !s.once]].map(([t, f]) => [t, LIVE.filter(f).map(s => [`live:${s.id}`, s.name])]), ['한 박씩 짜는 장단', Object.entries(JANGDAN).map(([k, v]) => [k, v.name])]].map(([t, l]) => { const g = el('optgroup'); g.label = t; options(g, l); return g; })); options($('#tune'), SONGS);
 options($('#tonic'), [...Array(12)].map((_, i) => [(63 + i) % 12, `${yulHanja(63 + i)} ${yulName(63 + i)} ${flat(63 + i).slice(0, -1)}`])); $('#space').value = 'room'; $('#jd').value = 'gutgeori';
 for (const k of KEEP) if (saved[k] !== undefined) { const n = $(`#${k}`), was = n.value; n.value = saved[k]; if (n.value === '') n.value = was; }
 $('#vib').onchange = () => { shake(); remember(); }; $('#vel').oninput = remember;

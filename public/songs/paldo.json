@@ -1,0 +1,24 @@
+{
+  "title": "팔도 아리랑",
+  "bpm": 56,
+  "space": "stage",
+  "beats_per_line": 3,
+  "tempo": [{ "at": 24, "bpm": 75 }, { "at": 99, "bpm": 90 }, { "at": 153, "bpm": 100 }],
+  "parts": [
+    { "instrument": "live", "live": [
+      { "name": "정선아리랑", "at": 0, "beats": 24, "only": ["daegeum", "sanjo_gayageum", "ajaeng"] },
+      { "name": "아리랑", "at": 27, "beats": 24, "only": ["daegeum", "sanjo_gayageum"] },
+      { "name": "아리랑", "at": 51, "from": 24, "beats": 24, "only": ["daegeum", "piri", "haegeum", "sanjo_gayageum"] },
+      { "name": "아리랑 높은 조", "at": 75, "beats": 24, "only": ["daegeum", "piri", "haegeum", "sanjo_gayageum"] },
+      { "name": "진도아리랑", "at": 105, "beats": 24, "only": ["ajaeng", "haegeum", "sanjo_gayageum"] },
+      { "name": "진도아리랑", "at": 129, "from": 24, "beats": 24, "only": ["ajaeng", "haegeum", "daegeum", "sanjo_gayageum"] },
+      { "name": "밀양아리랑", "at": 159, "beats": 48, "only": ["daegeum", "piri", "haegeum", "sanjo_gayageum", "ajaeng"] }
+    ] },
+    { "instrument": "live", "live": [
+      { "name": "아리랑", "at": 24, "beats": 75, "only": ["janggu"] },
+      { "name": "진도아리랑", "at": 99, "beats": 54, "only": ["janggu"] },
+      { "name": "밀양아리랑", "at": 153, "beats": 54, "only": ["janggu"] }
+    ] },
+    { "instrument": "jing", "volume": 0.4, "notes": [{ "at": 24, "stroke": "징", "velocity": 0.6 }, { "at": 99, "stroke": "징", "velocity": 0.7 }, { "at": 153, "stroke": "징", "velocity": 0.8 }, { "at": 207, "stroke": "징" }] }
+  ]
+}

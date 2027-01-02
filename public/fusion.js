@@ -1,6 +1,7 @@
 // 두 음원 모두 건반·타법별 오디오 파일이다. 외부 신시사이저, MIDI 파일, 음원 서버가 필요 없다.
 import { pianoDurations, drumSamples } from './fusion-bank.js';
 import { keyLengths, kit } from './acoustic-bank.js';
+import { LIVE_CREDIT } from './live.js';
 
 export const SOUND_CREDIT = '피아노·드럼 Sound 버전은 OpenAI Sound 생성 단음을 분리·조율·가공했습니다.';
 export const PIANO_CREDIT = '피아노 실연 · Evan Mazunik, Steinway & Sons model B, University of Iowa Electronic Music Studios. 단음을 분리·조율·가공했습니다. https://theremin.music.uiowa.edu/MISpiano.html';
@@ -24,9 +25,9 @@ export const DRUMS = {
 export const samplesOf = (inst, bank) => inst.fusion && bankOf(bank) === 'sound' ? inst.sound : inst.samples;
 export const instrumentsOf = m => [...m.instruments, PIANO, DRUMS];
 export function credits(piece, manifest) {
-  const ids = new Set(piece.events.map(e => e.inst));
+  const ids = new Set(piece.events.filter(e => e.kind !== 'live').map(e => e.inst));
   const used = path => piece.events.some(e => e.file.startsWith(path));
-  return [manifest.instruments.some(i => ids.has(i.id)) && manifest.credit,
+  return [manifest.instruments.some(i => ids.has(i.id)) && manifest.credit, used('live/') && LIVE_CREDIT,
     used('acoustic/piano/') && PIANO_CREDIT, used('acoustic/drums/') && DRUM_CREDIT,
     used('fusion/') && SOUND_CREDIT].filter(Boolean).join('\n');
 }

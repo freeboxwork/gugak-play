@@ -143,7 +143,7 @@ export function mountImport({ manifest, play, stop, show, clear, download, save 
     $('#score-paste').open = false; work.hidden = false;
     $('#score-title').textContent = source.title;
     $('#score-meta').textContent = [scan && `오선보 인식 · ${scan}쪽`, source.meter, source.bars && `${source.bars}마디`,
-      `${source.tracks.length}파트`, source.tempo.length && `빠르기 변화 ${source.tempo.length}회`].filter(Boolean).join(' · ');
+      `${source.tracks.length + (source.live?.length ?? 0)}파트`, source.tempo.length && `빠르기 변화 ${source.tempo.length}회`].filter(Boolean).join(' · ');
     bpm.value = source.bpm; beat.value = ''; feel.value = 'score'; range.value = 'auto';
     voice.replaceChildren();
     $('#score-tracks').replaceChildren(...source.tracks.map((track, i) => {

@@ -68,6 +68,8 @@ button, select, input[type=number] { font: inherit; }
 #desk button:active { transform: translateY(1px); }
 #desk select, #paper select { padding-right: 34px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cfdcd6' stroke-width='1.6'/%3E%3C/svg%3E"), linear-gradient(#26221f, #141110); background-repeat: no-repeat; background-position: right 12px center, 0 0; }
 select option { background: #191614; color: var(--hobun); }
+select optgroup { background: #0e0c0b; color: #e6bf72; font-weight: 700; }   /* 묶음 제목. 바탕을 정하지 않으면 흰색이 된다 */
+select optgroup option { font-weight: 400; }
 #desk input[type=number] { width: 78px; padding-right: 4px; cursor: text; }
 input[type=range] { appearance: none; flex: 1; height: 40px; min-width: 70px; max-width: 220px; background: linear-gradient(90deg, #dfe9e2, #f1dbe2, #cfe5e6, #eee9d6) 0 50% / 100% 3px no-repeat; cursor: pointer; }
 input[type=range]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--otchil); background: var(--jagae); box-shadow: 0 0 0 1px var(--nacre), 0 2px 5px #000; }
@@ -121,6 +123,12 @@ input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; accent-
 #desk .beat button:hover { background: #ffffff1a; }
 #desk .beat button.long { font-size: 13px; letter-spacing: -.06em; white-space: normal; line-height: 1.05; }
 #desk .beat button.now { background: var(--juchil); }
+.ticks i { flex: 1; height: 8px; border-radius: 4px; background: #ffffff14; } .ticks i:nth-child(4n+1) { background: #ffffff2e; } .ticks i.now { background: var(--juchil); }
+.band { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 22px; align-items: start; margin-top: 4px; }
+.tunes { display: inline-flex; align-items: center; margin-right: 22px; white-space: nowrap; color: #e8e1d3; } .tunes button:first-of-type { margin-left: 6px; } #desk .tunes button { min-width: 42px; padding: 0 6px; }
+#desk .band button[aria-pressed=true], #desk .band button.now { background: var(--jagae); color: #16201e; font-weight: 600; }
+#desk .band button[aria-pressed=false] { color: #a59c8e; text-decoration: line-through; }
+#desk .band button.wait { border-color: #80bbab; }
 
 /* ---- 현악기 -------------------------------------------------------------- */
 .zither { flex: 1; position: relative; background: url(art/soundboard.webp) 50% / 100% 100%; box-shadow: 0 -3px 0 #2a1408, 0 -4px 18px #0009, 0 14px 22px #0009; }
@@ -212,7 +220,7 @@ input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; accent-
 .jgan.dae { border-bottom: 2.5px solid #23201c; }
 .jgan.now { background: #c4402e4d; }
 .jgan span { position: absolute; left: 0; right: 0; text-align: center; transform: translateY(-50%); font: 600 19px/1 var(--hanja); }
-.jgan span.s { font-size: 14px; } .jgan span.ss { font-size: 11px; }
+.jgan span.s { font-size: 14px; } .jgan span.live { font: 600 13px/1 var(--title); } .jgan span.ss { font-size: 11px; }
 .jgan span sup { position: absolute; left: calc(50% + 11px); top: -2px; font: 600 11px/1 var(--hanja); color: #a82e1e; }
 .col.jd span { font: 400 14px/1 var(--title); } .col.jd span.s { font-size: 11px; letter-spacing: -.05em; }
 .note { font-size: 15px; margin-top: 10px; max-width: 76ch; }
@@ -264,8 +272,8 @@ dialog form { position: sticky; top: 0; z-index: 1; display: flex; justify-conte
 @media (max-width: 620px) {
   #desk { padding: 42px 14px 16px; }
   #views { width: 100%; justify-content: space-between; gap: 0; } #desk #views button { padding: 0 6px; font-size: 18px; } #desk #views button:first-child { margin-left: -6px; } #desk #views button[aria-selected=true]::after { left: 6px; right: 6px; }
-  #acts { width: 100%; } #acts button { flex: 1; min-width: 0; }
-  #p-hand { grid-template-columns: minmax(0, 1fr); gap: 0; } #desk h2 { line-height: 34px; } .chips { margin-left: -14px; } #p-hand .chips + h2 { margin-top: 8px; }
+  #acts { width: 100%; } #acts button { flex: 1 1 auto; min-width: 0; padding-inline: 8px; }
+  #p-hand, .band { grid-template-columns: minmax(0, 1fr); gap: 0; } #desk h2 { line-height: 34px; } .chips { margin-left: -14px; } .band .chips { margin-left: 0; } #p-hand .chips + h2 { margin-top: 8px; }
   #p-tone { grid-template-columns: minmax(0, 1fr); }
   #desk button, #desk select, #desk input[type=number] { min-height: 44px; }
   .pad kbd, .lb kbd, .perc kbd { display: none; }

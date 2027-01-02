@@ -1,6 +1,6 @@
 {
   "name": "gugak-play",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "국악기 13종, 피아노 88건반과 드럼 61패드의 실연 녹음으로 합주하는 웹 악기와 AI용 MCP 서버",

@@ -14,6 +14,7 @@ import { compile, rangeOf, noteName, yulName, JANGDAN, LIMITS } from '../public/
 import { MODES, ORN, TECH, ornsOf, techsOf } from '../public/craft.js';
 import { SPACES } from '../public/dsp.js';
 import { BEATS, SOUND_CREDIT, PIANO_CREDIT, DRUM_CREDIT, BANKS, credits, instrumentsOf, rowsOf } from '../public/fusion.js';
+import { isSong, LIVE_CREDIT, PHRASES, phrasesFor, playerName, playersOf, rangeOfLive, SETS } from '../public/live.js';
 import { renderWav } from './render.mjs';
 import { startWeb, URL_ } from './web.mjs';
 
@@ -50,13 +51,22 @@ const Note = z.object({
   craft: z.array(z.string()).optional().describe('가져온 악보에서 음에 붙인 주법과 시김새'),
   slide_from: z.number().optional().describe('쓰지 않는다. 음높이를 계산으로 미끄러뜨리지 않는다. 대신 orn의 추성이나 꺾는음을 쓴다(예전 악보를 받으려고 남겨 둔 칸)'),
 });
+const Live = z.object({
+  name: z.string().describe('list_instruments의 live에 있는 실연 이름. 예: 아리랑, 드렁갱이 1장, 태평소 시나위 1'),
+  at: z.number().optional().describe('시작 위치(박). 기본 0'),
+  beats: z.number().optional().describe('연주할 길이(악보의 박). 장단은 이 길이만큼 되풀이하고, 가락은 여기서 끊는다. 생략하면 녹음 한 바퀴'),
+  from: z.number().optional().describe('녹음의 몇 박째부터 쓸지. 같은 장단을 다시 쓸 때 다른 대목으로 시작하게 한다'),
+  only: z.array(z.string()).optional().describe('민요 합주나 장단에서 이 악기만 연주한다. 예: ["daegeum", "janggu"]'),
+  volume: z.number().optional().describe('0~2, 기본 1'),
+});
 const Score = {
   sample_bank: z.enum(['acoustic', 'sound']).optional().describe('피아노·드럼 음원. 기본 acoustic은 실제 녹음, sound를 고르면 OpenAI Sound 생성음'),
   rhythm: z.enum(['janggu', 'drums', 'alternate', 'none', 'both']).optional().describe('장구·드럼 파트 중 무엇을 낼지 지정. alternate면 장구부터 두 마디씩 교대. 한 마디 길이는 beats_per_line, 기본 4박. 생략하면 적은 파트를 모두 연주'),
   title: z.string().optional(), bpm: z.number().optional().describe('분당 박 수 20~400. 기본 80'),
   tempo: z.array(z.object({ at: z.number().describe('바뀌는 박'), bpm: z.number(), over: z.number().optional().describe('몇 박에 걸쳐 서서히 바꿀지. 빼면 바로 바뀐다') })).optional().describe('도중에 빠르기를 바꾼다. 느린 장단에서 빠른 장단으로 몰아갈 때 쓴다'),
   parts: z.array(z.object({
-    instrument: z.string().describe('list_instruments의 id'),
+    instrument: z.string().describe('list_instruments의 id. 실연을 쓰는 파트는 "live"'),
+    live: z.union([Live, z.array(Live).min(1).max(200)]).optional().describe('연주자가 통째로 친 녹음. 한 음씩 잇는 것보다 현장감이 크다. instrument를 "live"로 하고 melody 등과는 다른 파트에 적는다. 장단 하나를 길게 깔고 그 위에 가락을 몇 군데만 얹으면 좋다'),
     melody: z.string().optional().describe('짧은 표기. "음:길이"를 띄어 쓴다. 쉼표 R, 화음 +, 끝에 ~를 붙이면 농현. 주법과 시김새는 [ ]에 적는다. 쉼표 없이 적은 음은 한 숨에 이어지므로 가락의 매듭에 [숨]을 적는다. 예: "D4:1.5 E4:.5[꺾는음] G4:2~ R:1 G3+D4:2[싸랭,퇴성]". 타악기는 "덩:1 기덕:.5 쿵:1"'),
     notes: z.array(Note).optional().describe('세기·꺾기까지 지정할 때 쓰는 자세한 표기. melody와 함께 쓸 수 있다'),
     chords: z.object({ ...Repeat, symbols: z.string().describe('공백으로 구분한 피아노 코드 1~64개. 예: Dm7 Bbmaj7 F C'),
@@ -77,7 +87,7 @@ const Score = {
 const WHY = { no_tab: `열린 연주 화면이 없습니다. open_app을 부르거나 사용자에게 ${URL_} 를 열어 달라고 하세요`, audio_locked: '화면은 열려 있지만 소리가 꺼져 있습니다. 사용자가 화면의 "소리 켜기"를 한 번 눌러야 합니다(브라우저 정책)', timeout: '연주 화면이 응답하지 않습니다' };
 
 const count = p => p.events.filter(e => e.main).length; // 한 음이 녹음 여러 도막으로 이루어지기도 하므로 음의 수만 센다
-const srv = new McpServer({ name: 'gugak-play', version }, { instructions: '실제 악기 녹음으로 국악기와 피아노·드럼을 연주한다. list_instruments로 음역·주법·장단·비트를 확인한다. 퓨전은 장구와 드럼을 따로 쓰거나 두 마디씩 교대한다. play_score는 화면, render_audio는 WAV에 쓴다. 공개할 때는 사용한 음원의 출처를 표시한다.' });
+const srv = new McpServer({ name: 'gugak-play', version }, { instructions: '실제 악기 녹음으로 국악기와 피아노·드럼을 연주한다. list_instruments로 음역·주법·장단·비트를 확인한다. 퓨전은 장구와 드럼을 따로 쓰거나 두 마디씩 교대한다. 사람이 통째로 연주한 민요 합주, 장단, 가락(live)은 한 음씩 잇는 것보다 현장감이 크다. play_score는 화면, render_audio는 WAV에 쓴다. 공개할 때는 사용한 음원의 출처를 표시한다.' });
 srv.registerTool('list_instruments', { title: '악기 목록', description: '국악기, 피아노, 드럼의 음역·타법, 시김새, 음계, 장단, 비트, 코드, 음원 출처를 알려준다. 연주 전에 먼저 부른다.', annotations: { readOnlyHint: true } }, guard(async () => ({
   instruments: instrumentsOf(manifest).map(i => {
     if (i.id === 'piano') return { id: i.id, name: i.name, source: 'University of Iowa · Steinway & Sons B', range: 'A0~C8', keys: i.samples.length, how: '각 건반의 녹음이 끝나면 자연히 사라진다. melody, notes 또는 chords를 쓴다' };
@@ -92,9 +102,16 @@ srv.registerTool('list_instruments', { title: '악기 목록', description: '국
   sample_banks: BANKS, piano_credit: PIANO_CREDIT, drum_credit: DRUM_CREDIT, sound_credit: SOUND_CREDIT,
   jangdan: Object.entries(JANGDAN).map(([id, j]) => ({ id, name: j.name, beats_per_cycle: j.len / j.unit, suggested_bpm: j.bpm, ...(j.range && { bpm_range: j.range.join('~') }), ...(j.groups && { grouping: j.groups.join('+') }), ...(j.kkwaenggwari && { also: 'kkwaenggwari, jing' }), subdivision: j.unit, strokes: j.hits.map(([s, p]) => `${+(s / j.unit).toFixed(2)}박 ${p}`).join(', ') })),
   meaning: Object.fromEntries([...Object.values(TECH), ...Object.values(ORN)].map(x => [x.name, x.about])),
+  live: {
+    how: '{ "instrument": "live", "live": [{ "name": "드렁갱이 1장", "beats": 64 }, { "name": "아쟁 민속악 1", "at": 16 }] }처럼 적고 space는 stage(마당 무대)로 한다. 악보의 bpm이 bpm_range 안이거나 꼭 두 배, 절반이면 빠르기를 맞춰 준다. 가락은 빠르기를 바꾸면 음높이도 함께 움직이므로 다른 선율과 함께 쓸 때는 bpm을 그대로 쓴다. free인 가락은 박에 매이지 않고 녹음한 그대로 흐른다. 같은 key끼리, goes_with에 있는 장단 위에 얹는다. songs는 여러 악기가 같은 민요를 저마다 연주한 합주다. only로 한두 악기만 먼저 들려주고 뒤에서 모두 나오게 하면 좋다. 악기가 바뀌는 자리는 parts의 시작 박에 맞춘다.',
+    songs: SETS.filter(isSong).map(s => ({ name: s.name, about: s.about, key: s.key, bpm: Math.round(s.bpm), bpm_range: rangeOfLive(s).join('~'), beats: s.beats, bar: s.bar, parts: [...new Set(s.clips.filter(c => c[0] !== 'janggu').map(c => c[1]))], players: playersOf(s).map(p => `${p}(${playerName(p)})`).join(', ') })),
+    rhythms: SETS.filter(s => !isSong(s)).map(s => ({ name: s.name, about: s.about, bpm: Math.round(s.bpm), bpm_range: rangeOfLive(s).join('~'), beats: s.beats, ...(s.once ? { use: '한 번만 친다' } : { bar: s.bar }), players: playersOf(s).map(p => `${p}(${playerName(p)})`).join(', ') })),
+    melodies: PHRASES.map(p => ({ name: p.name, player: playerName(p.inst), key: p.key, beats: p.beats, ...(p.free ? { free: true, seconds: p.dur } : { bpm: p.bpm, bpm_range: rangeOfLive(p).join('~') }), goes_with: SETS.filter(s => phrasesFor(s).includes(p)).map(s => s.name).join(', ') })),
+    credit: LIVE_CREDIT,
+  },
   modes: Object.entries(MODES).filter(([k]) => k !== 'all').map(([id, m]) => ({ id, name: m.name, steps_from_tonic: m.steps.join(' '), about: m.about })),
   spaces: Object.entries(SPACES).map(([id, s]) => `${id}(${s.name})`).join(', '),
-  tips: `황종=${noteName(63)}(${yulName(63)}). mode와 tonic을 적으면 그 음계에 맞는 농현과 꺾는음이 붙고, [ ]로 직접 적은 시김새가 늘 먼저다. expression 0.65, humanize 0.3, space hall로 구절의 강약과 거리감을 준다. 파트별 distance는 0(가까이)~1(멀리). 최대 ${LIMITS.events}음, ${LIMITS.seconds}초.`, credit: manifest.credit, credit_url: manifest.creditUrl,
+  tips: `황종=${noteName(63)}(${yulName(63)}). mode와 tonic을 적으면 그 음계에 맞는 농현과 꺾는음이 붙고, [ ]로 직접 적은 시김새가 늘 먼저다. expression 0.65, humanize 0.3, space hall로 구절의 강약과 거리감을 준다. 파트별 distance는 0(가까이)~1(멀리). 장단이나 가락에 현장감이 필요하면 live의 실연을 쓴다. 최대 ${LIMITS.events}음, ${LIMITS.seconds}초.`, credit: manifest.credit, credit_url: manifest.creditUrl,
 })));
 srv.registerTool('import_score', {
   title: '악보를 국악기로 옮기기',
